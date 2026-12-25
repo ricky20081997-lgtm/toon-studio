@@ -1,0 +1,25 @@
+{
+  "ask": "a true story in English in an American accent",
+  "subject": "the Gimli Glider, 1983",
+  "hero": "a toy-scale unbranded twin-engine passenger jet on a workshop bench",
+  "how": "a pounds-for-kilograms mix-up left the jet with about half its fuel; when both engines stopped, a small wind-driven turbine gave enough power to steer while it glided down",
+  "reveals": [
+    "the units mix-up halved the fuel",
+    "a small propeller drops into the wind and powers the controls",
+    "a sideways slip loses height with no engines"
+  ],
+  "set": "workshop",
+  "characters": [],
+  "length": "55 to 70 seconds",
+  "angles": [
+    "the units mistake",
+    "the wind-driven turbine",
+    "the glider landing"
+  ],
+  "routes": {
+    "jet": "code: turned fuselage, simple wings and engines",
+    "turbine": "code",
+    "fuel tank and scales": "code",
+    "runway": "code"
+  }
+}

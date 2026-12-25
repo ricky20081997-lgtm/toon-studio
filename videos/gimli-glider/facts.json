@@ -1,0 +1,70 @@
+{
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Jul 23 1983: a 767 ran out of fuel at 41,000 ft (7.8 miles) over Canada",
+      "source": "https://www.cbc.ca/archives/when-a-metric-mix-up-led-to-the-gimli-glider-emergency-1.4754039",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c2",
+      "text": "The 767 was new and used kilograms; crew used 1.77 (lb per litre) instead of about 0.8 (kg per litre) and left with about half the fuel needed",
+      "source": "https://viewfromthewing.com/both-engines-died-at-41000-feet-canadas-metric-switch-left-a-brand-new-boeing-767-with-half-the-fuel-it-needed/",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c3",
+      "text": "Fuel gauges were blank; fuel was measured by hand with a drip check. One source conflicts on the gauges, apparently about another leg",
+      "source": "https://en.wikipedia.org/wiki/Gimli_Glider",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c4",
+      "text": "1 pound = 0.4536 kilograms",
+      "source": "definition",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c5",
+      "text": "Left engine failed, then the right; most screens went blank",
+      "source": "https://www.damninteresting.com/the-gimli-glider/",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c6",
+      "text": "A ram air turbine, turned by the wind, gave partial hydraulic power to the flight controls",
+      "source": "https://www.aopa.org/news-and-media/all-news/2000/july/pilot/the-gimli-glider",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c7",
+      "text": "The captain was an experienced glider pilot; he put the jet into a slip on approach, which loses height",
+      "source": "https://hawaii.hawaii.edu/math/Courses/Math100/Chapter1/Extra/CanFlt143.htm",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c8",
+      "text": "Gimli was a former air base used for racing; racers scrambled off the track",
+      "source": "https://legionmagazine.com/the-mathematical-miracle-of-the-gimli-glider",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c9",
+      "text": "The nose gear was not extended, so the nose rested on the runway",
+      "source": "https://www.damninteresting.com/the-gimli-glider/",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c10",
+      "text": "61 passengers and 8 crew, 69 in all, survived; the only injuries were on the rear escape slide",
+      "source": "https://en.wikipedia.org/wiki/Gimli_Glider",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    },
+    {
+      "id": "c11",
+      "text": "Repaired, returned to service, retired 2008",
+      "source": "https://samchui.com/2023/08/14/miracle-on-air-canada-flight-143-the-gimli-glider",
+      "checked": "2026-12-25 (search summaries; full pages were blocked)"
+    }
+  ]
+}
