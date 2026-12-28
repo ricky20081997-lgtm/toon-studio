@@ -3,6 +3,7 @@ Third-party skills in .claude/skills/, each under the MIT License (see the LICEN
 - zack-d-films: https://github.com/0xAkashic/zack-d-films-skill at 78d68a05a3159f4d1bbb8daeb3313c5a7e24d496
 - exploded-view-animation: https://github.com/cbevss/claude-exploded-view-animation at 8d9288bf9fa065caf72540734e8ba614dea820d2
 - blender-film, blender-car-film, blender-forest: https://github.com/mromidev/claude-blender-skills at 567116bf3514ce0e469c2cb5cb04fa974fca217a
+- text-to-speech, sound-effects, music, speech-to-text: https://github.com/elevenlabs/skills at 0b96c4747da23706eb3dcd1a305f3424417d3c10
 - all other blender-* folders: https://github.com/EL4CTEO/blender-skills at d26a1324ab74b5e1b952b1f7d5e776231d3aae8e
   (its cartoon-rendering skill, blender-stylized-npr, is left out)
 

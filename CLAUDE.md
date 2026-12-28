@@ -18,7 +18,8 @@ fast-explainer style of channels such as Zack D. Films, with original scripts, c
 2. Check each model: `blender -b --python tools/model_preview.py -- library/<name> out.png`.
 3. Skills in `.claude/skills/`: `zack-d-films` for the overall process, `exploded-view-animation` for assembly shots,
    `blender-*` for modelling, materials, lighting, cameras and rendering, `blender-film`, `blender-car-film` and
-   `blender-forest` for cinematic shots.
+   `blender-forest` for cinematic shots, `text-to-speech`, `sound-effects`, `music` and `speech-to-text` for audio and
+   word timings.
 4. Put `python3 tools/models.py credits` in the video description.
 
 ## Where these rules win over a skill
