@@ -1,6 +1,6 @@
 # What happens to your heart during a heart attack
 
-Status: script and voice approved 2026-12-28. Key stills waiting for approval; no full render before that. 1080x1920, 30 fps, 171 words, about 61 seconds.
+Status: script and voice approved 2026-12-28. Key stills approved 2026-12-28; motion preview next; no full render before that. 1080x1920, 30 fps, 171 words, about 61 seconds.
 
 | # | Voice | On screen |
 |---|---|---|
@@ -59,3 +59,12 @@ Status: script and voice approved 2026-12-28. Key stills waiting for approval; n
 ## Build
 `build/stills.py <walk|grab|heart|artery|cpr> out.png` renders a key still; `heart --dead 1` shows the dying muscle.
 Backdrops and textures go in `library/polyhaven/hdri` and `library/polyhaven/tex`, from dl.polyhaven.org.
+
+## Animation
+`build/film.py` holds all 17 shots, timed to the voiceover. `build/make.py` downloads the assets, renders shot by shot,
+resumes after an interruption and adds the voice. `colab/heart_attack.ipynb` runs both on Colab's GPU.
+
+- Walk: 1.24 m/s, one stride every 34 frames. He slows from 7.35 s and stops at 8.35 s with both feet down.
+- Heart: 75 beats a minute while he walks, 108 during the attack. From 29 s each squeeze shrinks to 45% as the muscle
+  dies. After the stent it is back at 75 and regains strength, but the scar stays.
+- CPR: 110 pushes a minute, 5 cm deep.

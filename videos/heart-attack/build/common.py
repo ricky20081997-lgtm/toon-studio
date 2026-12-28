@@ -240,6 +240,58 @@ class Rig:
             pb.matrix_basis = keep[pb.name]
         upd()
 
+    def bake(self, last):
+        """Read a clip into memory and detach it, so any pose can be layered on top."""
+        self.clip = []
+        for f in range(last + 1):
+            bpy.context.scene.frame_set(f)
+            upd()
+            self.clip.append(self.snap())
+        self.a.animation_data_clear()
+        # One full stride that repeats without a jump: the closest-matching pair of poses, eased together.
+        N = 9
+        q = lambda f: [self.clip[f][n][1] for n in self.b]
+        d = lambda a, b: sum(1 - abs(x.dot(y)) for x, y in zip(q(a), q(b)))
+        cost, start, size = min((sum(d(a + L - k, a - k) for k in range(0, N, 2)), a, L) for L in range(30, 39) for a in range(N, last - L + 1))
+        self.start, self.stride = start, []
+        for i in range(size):
+            k = max(i - (size - N), 0) / N
+            a, b = self.clip[start + i], self.clip[start + i - size]
+            self.stride.append({n: tuple(x.slerp(y, k) if j == 1 else x.lerp(y, k) for j, (x, y) in enumerate(zip(a[n], b[n]))) for n in a})
+
+    def snap(self):
+        return {n: pb.matrix_basis.decompose() for n, pb in self.b.items()}
+
+    def put(self, a, b=None, w=0.0):
+        for n, pb in self.b.items():
+            l, q, s = a[n]
+            if b is not None:
+                l2, q2, s2 = b[n]
+                l, q, s = l.lerp(l2, w), q.slerp(q2, w), s.lerp(s2, w)
+            pb.matrix_basis = Matrix.LocRotScale(l, q, s)
+        upd()
+
+    def play(self, f):
+        """Pose at clip frame f, looping."""
+        n = len(self.clip) - 1
+        f %= n
+        self.put(self.clip[int(f)], self.clip[int(f) + 1], f % 1)
+
+    def step(self, f):
+        """Walk: like play, on the seamless stride."""
+        n = len(self.stride)
+        f = (f - self.start) % n
+        self.put(self.stride[int(f)], self.stride[(int(f) + 1) % n], f % 1)
+
+    def blend(self, w, fn):
+        """Apply the pose changes made by fn, by the share w."""
+        if w <= 0:
+            return
+        a = self.snap()
+        fn()
+        if w < 1:
+            self.put(a, self.snap(), w)
+
     def pos(self, n):
         return (self.a.matrix_world @ self.b[n].matrix).translation
 
@@ -318,9 +370,7 @@ def person(name, frame=0, scale=0.01):
         import bmesh
         b = bmesh.new()                             # join the scan's seams, or smoothing opens cracks
         b.from_mesh(o.data)
-        n = len(b.verts)
         bmesh.ops.remove_doubles(b, verts=b.verts, dist=max(o.dimensions) / max(o.matrix_world.to_scale()) * 1e-5)
-        print("SEAMS", n, "->", len(b.verts), "open edges", sum(e.is_boundary for e in b.edges))
         for f in b.faces:
             f.smooth = True
         b.to_mesh(o.data)
@@ -378,7 +428,8 @@ def flesh(name, deep, light, rough=0.38, scale=1.0, bump=0.5, coat=0.35, sss=0.1
 
 
 def heart(scale=0.42, dead=None, frame=8):
-    """The detailed heart, front towards -Y, centred on its muscle. dead = 0..1 darkens the muscle past the blockage."""
+    """The detailed heart, front towards -Y, centred on its muscle. dead = 0..1 spreads the dying patch past the
+    blockage; set it later through the "Dead" value nodes. Scene frames 0 to 20 are one heartbeat."""
     root, meshes, _ = load("heart-a")
     bpy.context.scene.frame_set(frame)
     piv = bpy.data.objects.new("HeartPivot", None)
@@ -402,9 +453,12 @@ def heart(scale=0.42, dead=None, frame=8):
                 d = h.n("ShaderNodeVectorMath", {0: h.n("ShaderNodeVectorMath", {0: v, 1: (0.045, -0.075, -0.035)}, operation="SUBTRACT").outputs[0],
                                                  1: (15.5, 11, 12.5)}, operation="MULTIPLY").outputs[0]
                 r = h.math("ADD", h.n("ShaderNodeVectorMath", {0: d}, operation="LENGTH").outputs["Value"], h.math("MULTIPLY", h.math("SUBTRACT", h.noise(v, 30, 8, 0.65), 0.5), 1.1))
+                dn = h.n("ShaderNodeValue", name="Dead")
+                dn.outputs[0].default_value = dead
+                r = h.math("ADD", r, h.math("MULTIPLY", h.math("SUBTRACT", 1.0, dn.outputs[0]), 1.15))
                 k = h.n("ShaderNodeMapRange", {"Value": r, "From Min": 1.08, "From Max": 0.62}, interpolation_type="SMOOTHSTEP").outputs[0]
                 bad = h.ramp(h.noise(v, 38, 7, 0.65), (0.32, (0.022, 0.009, 0.016)), (0.62, (0.085, 0.03, 0.045)), (0.8, (0.23, 0.13, 0.12)))
-                col = h.mix(h.math("MULTIPLY", k, dead), col, bad)
+                col = h.mix(k, col, bad)
             h.bsdf(Base_Color=col, Roughness=h.n("ShaderNodeMapRange", {"Value": fine, "To Min": 0.26, "To Max": 0.5}).outputs[0],
                    Normal=h.bump(fib, 0.35, 0.0016, h.bump(fine, 0.3, 0.0012)), Coat_Weight=0.5, Coat_Roughness=0.13, Metallic=0.0,
                    Subsurface_Weight=0.12, Subsurface_Radius=(1, .25, .15), Subsurface_Scale=0.012)
@@ -499,75 +553,119 @@ def points(meshes):
     return out
 
 
-def pain(r, q=None, eyes=13, jaw=10):
+def pain(r, q=None, eyes=17, jaw=9):
     """Squeezed eyes, brows pulled down and together, mouth stretched. q = how the head is turned from facing -Y."""
     q = q or Quaternion()
     x, up, fwd = q @ V((1, 0, 0)), q @ V((0, 0, 1)), q @ V((0, -1, 0))
     r.rot("jaw", x, jaw)
     for s, k in (("l", 1), ("r", -1)):
         r.rot(f"eyelid_{s}", x, eyes)
-        r.shift(f"eyebrow_{s}", up * -0.008 - x * k * 0.006 + fwd * 0.002)
+        r.shift(f"eyebrow_{s}", up * -0.011 - x * k * 0.008 + fwd * 0.003)
         r.shift(f"mouth_{s}", up * -0.012 - x * k * 0.002)
 
 
-def hair(r, meshes, count=26000, length=0.017, seed=1):
-    """Grow short strands over the scanned hair, coloured by the scan, and pin them to the head bone."""
+def head_points(r, meshes, count, seed=1):
+    """Random points on the head: position, normal, scanned colour, and the head's up, forward and side axes."""
     import numpy as np
     upd()
     rng = np.random.default_rng(seed)
     dg = bpy.context.evaluated_depsgraph_get()
-    head = r.a.matrix_world @ r.b["head"].matrix
-    pos = {n: np.array(r.pos(n)) for n in ("head", "head_end", "eye_l", "eye_r", "eyebrow_l", "eyebrow_r")}
+    pos = {n: np.array(r.pos(n)) for n in ("head", "head_end", "eye_l", "eye_r")}
     up = pos["head_end"] - pos["head"]
     up /= np.linalg.norm(up)
     eye = (pos["eye_l"] + pos["eye_r"]) / 2
-    side = np.array(r.pos("upperleg_l") - r.pos("upperleg_r")) * 0 + (pos["eye_l"] - pos["eye_r"])
+    side = pos["eye_l"] - pos["eye_r"]
     side = side - up * side.dot(up)
     side /= np.linalg.norm(side)
     fwd = np.cross(side, up)                       # out of the face
     if fwd.dot(eye - pos["head"]) < 0:
         fwd = -fwd
-    P, N, C = [], [], []
-    for o in meshes:
-        e = o.evaluated_get(dg)
-        me = e.to_mesh()
-        me.calc_loop_triangles()
-        n = len(me.vertices)
-        co = np.empty(n * 3)
-        me.vertices.foreach_get("co", co)
-        mw = np.array(e.matrix_world)
-        co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
-        tv = np.empty(len(me.loop_triangles) * 3, int)
-        tl = tv.copy()
-        me.loop_triangles.foreach_get("vertices", tv)
-        me.loop_triangles.foreach_get("loops", tl)
-        uv = np.empty(len(me.loops) * 2)
-        me.uv_layers.active.data.foreach_get("uv", uv)
-        uv = uv.reshape(-1, 2)
-        T, U = co[tv.reshape(-1, 3)], uv[tl.reshape(-1, 3)]
-        ctr = T.mean(1) - eye
-        ok = (ctr @ up > -0.075) & (np.linalg.norm(ctr, axis=1) < 0.26)
-        T, U = T[ok], U[ok]
-        cr = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
-        ar = np.linalg.norm(cr, axis=1)
-        pick = rng.choice(len(T), count * 4, p=ar / ar.sum())
-        a, b = rng.random((2, count * 4))
-        f = a + b > 1
-        a[f], b[f] = 1 - a[f], 1 - b[f]
-        w = np.stack([1 - a - b, a, b], 1)[..., None]
-        p, u, nn = (T[pick] * w).sum(1), (U[pick] * w).sum(1), cr[pick] / ar[pick, None]
-        im = next(x.image for x in o.material_slots[0].material.node_tree.nodes if x.type == "TEX_IMAGE" and x.image and "baseColor" in x.image.name)
-        W, H = im.size
-        px = np.empty(W * H * 4, np.float32)
-        im.pixels.foreach_get(px)
-        px = px.reshape(H, W, 4)
-        c = px[(u[:, 1] % 1 * (H - 1)).astype(int), (u[:, 0] % 1 * (W - 1)).astype(int), :3]
-        c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-        q = p - eye
-        z, y = q @ up, q @ fwd
-        keep = (c.max(1) < 0.13) & ((z > 0.038) | ((y < -0.055) & (z > -0.06)))
-        P, N, C = p[keep][:count], nn[keep][:count], c[keep][:count]
-        e.to_mesh_clear()
+    o = meshes[0]
+    e = o.evaluated_get(dg)
+    me = e.to_mesh()
+    me.calc_loop_triangles()
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    mw = np.array(e.matrix_world)
+    co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+    tv = np.empty(len(me.loop_triangles) * 3, int)
+    tl = tv.copy()
+    me.loop_triangles.foreach_get("vertices", tv)
+    me.loop_triangles.foreach_get("loops", tl)
+    uv = np.empty(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    T, U = co[tv.reshape(-1, 3)], uv[tl.reshape(-1, 3)]
+    e.to_mesh_clear()
+    ctr = T.mean(1) - eye
+    ok = (ctr @ up > -0.075) & (np.linalg.norm(ctr, axis=1) < 0.26)
+    T, U = T[ok], U[ok]
+    cr = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    ar = np.linalg.norm(cr, axis=1)
+    pick = rng.choice(len(T), count, p=ar / ar.sum())
+    a, b = rng.random((2, count))
+    f = a + b > 1
+    a[f], b[f] = 1 - a[f], 1 - b[f]
+    w = np.stack([1 - a - b, a, b], 1)[..., None]
+    P, u, N = (T[pick] * w).sum(1), (U[pick] * w).sum(1), cr[pick] / ar[pick, None]
+    im = next(x.image for x in o.material_slots[0].material.node_tree.nodes if x.type == "TEX_IMAGE" and x.image and "baseColor" in x.image.name)
+    im = im.copy()                                  # a small copy: reading the 8K scan as floats needs a gigabyte
+    im.scale(1024, 1024)
+    W, H = im.size
+    px = np.empty(W * H * 4, np.float32)
+    im.pixels.foreach_get(px)
+    bpy.data.images.remove(im)
+    c = px.reshape(H, W, 4)[(u[:, 1] % 1 * (H - 1)).astype(int), (u[:, 0] % 1 * (W - 1)).astype(int), :3]
+    C = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return P, N, C, eye, up, fwd, side, rng
+
+
+def pin(o, r, bone="head"):
+    """Attach an object, built in world space at the current pose, to a bone."""
+    o.parent, o.parent_type, o.parent_bone = r.a, "BONE", r.b[bone].name
+    upd()
+    o.matrix_world = Matrix.Identity(4)
+    upd()
+
+
+def sweat(r, meshes, count=170, seed=3):
+    """Small beads of sweat on the forehead, temples and cheeks."""
+    import numpy as np
+    P, N, C, eye, up, fwd, side, rng = head_points(r, meshes, 6000, seed)
+    q = P - eye
+    z, y = q @ up, q @ fwd
+    ok = (C.max(1) > 0.2) & (y > -0.05) & ((z > 0.022) | ((np.abs(q @ side) > 0.036) & (z > -0.05) & (z < -0.012)))
+    P, N = P[ok][:count], N[ok][:count]
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
+    ball = bpy.context.object
+    bv, bf = np.array([v.co[:] for v in ball.data.vertices]), np.array([p.vertices[:] for p in ball.data.polygons])
+    bpy.data.objects.remove(ball)
+    vs, fs = [], []
+    for p, n in zip(P, N):
+        size = 0.0005 + 0.0010 * rng.random() ** 2.5
+        R = np.array(V(n).to_track_quat("Z", "Y").to_matrix())
+        fs.append(bf + len(vs) * len(bv))
+        vs.append((bv * (size, size * rng.uniform(1, 1.35), size * 0.5)) @ R.T + p)
+    me = bpy.data.meshes.new("Sweat")
+    me.from_pydata(np.concatenate(vs).tolist(), [], np.concatenate(fs).tolist())
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    m = M("Sweat")
+    m.bsdf(Base_Color=(1, 1, 1), Roughness=0.03, IOR=1.33, Transmission_Weight=1.0)
+    me.materials.append(m.m)
+    o = bpy.data.objects.new("Sweat", me)
+    bpy.context.scene.collection.objects.link(o)
+    pin(o, r)
+    return o
+
+
+def hair(r, meshes, count=26000, length=0.017, seed=1):
+    """Grow short strands over the scanned hair, coloured by the scan, and pin them to the head bone."""
+    import numpy as np
+    P, N, C, eye, up, fwd, side, rng = head_points(r, meshes, count * 4, seed)
+    q = P - eye
+    z, y = q @ up, q @ fwd
+    keep = (C.max(1) < 0.13) & ((z > 0.038) | ((y < -0.055) & (z > -0.06)))
+    P, N, C = P[keep][:count], N[keep][:count], C[keep][:count]
     n, K = len(P), 6
     top = np.clip((N @ up) * 1.4, 0, 1)[:, None]
     flow = top * (fwd * 0.8 + side * 0.5) + (1 - top) * (-up * 1.0 - fwd * 0.55)
@@ -592,9 +690,38 @@ def hair(r, meshes, count=26000, length=0.017, seed=1):
     cu.materials.append(m.m)
     ho = bpy.data.objects.new("Hair", cu)
     bpy.context.scene.collection.objects.link(ho)
-    ho.parent, ho.parent_type, ho.parent_bone = r.a, "BONE", r.b["head"].name
-    upd()
-    ho.matrix_world = Matrix.Identity(4)
-    upd()
-    print("HAIR", n)
+    pin(ho, r)
     return ho
+
+
+# ---------- time ----------
+def ss(t, a, b):
+    """0 before a, 1 after b, smooth between."""
+    x = min(max((t - a) / (b - a), 0), 1)
+    return x * x * (3 - 2 * x)
+
+
+def path(t, *keys):
+    """Smooth value through (time, vector) keys."""
+    keys = [(k, V(v)) for k, v in keys]
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (a, p), (b, q) in zip(keys, keys[1:]):
+        if t <= b:
+            return p.lerp(q, ss(t, a, b))
+    return keys[-1][1]
+
+
+def sway(t, amount=0.006, seed=0):
+    """Hand-held camera drift."""
+    from mathutils import noise
+    return V([noise.noise(V((t * 0.9 + i * 11.3, seed * 5.7, i))) + 0.35 * noise.noise(V((t * 2.7 + i * 3.1, seed, i + 9))) for i in range(3)]) * amount
+
+
+def aim_camera(cam, loc, at, focus=None, lens=None):
+    cam.location = loc
+    upd()
+    look(cam, at)
+    cam.data.dof.focus_distance = max((V(focus if focus is not None else at) - V(loc)).length, 0.02)
+    if lens:
+        cam.data.lens = lens

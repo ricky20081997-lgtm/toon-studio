@@ -1,0 +1,111 @@
+"""Fetch the film's models and textures, render it shot by shot, and join it with the voiceover.
+
+  python3 make.py assets
+  python3 make.py render OUT --mode check|preview|final [--blender "blender -b --python-exit-code 1 --python"] [--cpu]
+
+check   = one frame from every shot, as a contact sheet
+preview = 540x960, 24 samples, 15 frames a second
+final   = 1080x1920, 128 samples, 30 frames a second
+
+Every shot runs in its own Blender, so memory is freed between shots. Finished frames are kept: run it again to resume."""
+import argparse, json, os, shlex, shutil, subprocess, sys, urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+LIB = Path(os.environ.get("MODEL_LIBRARY") or ROOT / "library")
+ASSETS = Path(os.environ.get("ASSETS") or LIB / "polyhaven")
+MODELS = {"heart-a": "bdb9d77136b64612bacabae60a5ed9ce", "man-walking": "143a2b1ea5eb4385ae90a73657aca3bc",
+          "man-eric": "a46bc9f67aaa415bb4f3241eef900e7f", "skeleton": "ee87f94159cf4767b1977659db3fb7aa"}
+HDRI = "urban_street_03"
+TEXTURES = ("asphalt_02", "concrete_floor_02", "large_grey_tiles", "red_brick_03")
+MODES = {"check": (540, 24, 1, 2048), "preview": (540, 24, 2, 2048), "final": (1080, 128, 1, 0)}
+
+
+def download(url, dest):
+    if dest.exists():
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".part")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=120) as r, open(tmp, "wb") as f:
+        shutil.copyfileobj(r, f)
+        size = r.headers.get("Content-Length")
+    if size and tmp.stat().st_size != int(size):
+        sys.exit(f"{dest.name} came down incomplete: run this again")
+    tmp.replace(dest)
+    print("downloaded", dest.name, flush=True)
+
+
+def assets(_):
+    for name, uid in MODELS.items():
+        if not (LIB / name / "model.json").exists():
+            subprocess.run([sys.executable, ROOT / "tools/models.py", "get", uid, name, "--any"], check=True)
+    base = "https://dl.polyhaven.org/file/ph-assets"
+    download(f"{base}/HDRIs/hdr/8k/{HDRI}_8k.hdr", ASSETS / "hdri" / f"{HDRI}.hdr")
+    for t in TEXTURES:
+        for k in ("diff", "nor_gl", "rough"):
+            download(f"{base}/Textures/jpg/2k/{t}/{t}_{k}_2k.jpg", ASSETS / "tex" / f"{t}_{k}.jpg")
+    print("All models and textures are ready.")
+
+
+def render(a):
+    out = Path(a.out)
+    w, samples, step, tex = MODES[a.mode]
+    w, samples = a.w or w, a.samples or samples
+    frames = out / f"{a.mode}-{w}-{samples}"
+    frames.mkdir(parents=True, exist_ok=True)
+    cmd = shlex.split(a.blender) + [str(HERE / "film.py"), "--", str(frames)]
+    subprocess.run(cmd + ["--list"], check=True, stdout=subprocess.DEVNULL)
+    shots = json.loads((frames / "shots.json").read_text())
+    want = []
+    for n, (lo, hi) in enumerate(shots, 1):
+        if a.mode == "check":
+            lo = hi = (lo + 2 * hi) // 3
+        todo = [f for f in range(lo + -lo % step, hi + 1, step)]
+        want += todo
+        if a.shots and n not in a.shots:
+            continue
+        left = [f for f in todo if not (frames / f"{f:05d}.png").exists()]
+        if not left:
+            continue
+        print(f"Shot {n} of {len(shots)}: {len(left)} frames", flush=True)
+        run = cmd + ["--frames", ",".join(map(str, left)), "--w", str(w), "--samples", str(samples), "--textures", str(tex)] + ([] if a.cpu else ["--gpu"])
+        p = subprocess.Popen(run, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        tail = []
+        for line in p.stdout:
+            tail = (tail + [line])[-25:]
+            if line.startswith(("FRAME", "GPU", "No GPU")):
+                print(line, end="", flush=True)
+        if p.wait():
+            sys.exit("".join(tail) + f"\nShot {n} stopped (code {p.returncode}). Run this again to go on from the last finished frame.")
+    missing = [f for f in want if not (frames / f"{f:05d}.png").exists()]
+    if missing:
+        print(len(missing), "frames are still missing, so the video was not joined.")
+        return
+    ff = ["ffmpeg", "-y", "-loglevel", "error"]
+    if a.mode == "check":
+        dest = out / "check.jpg"
+        subprocess.run(ff + ["-pattern_type", "glob", "-i", f"{frames}/[0-9]*.png", "-vf", "scale=360:-2,tile=6x3", "-frames:v", "1", "-q:v", "2", str(dest)], check=True)
+    else:
+        dest = out / f"heart-attack-{a.mode}.mp4"
+        crf = "14" if a.mode == "final" else "18"
+        subprocess.run(ff + ["-framerate", f"30/{step}", "-pattern_type", "glob", "-i", f"{frames}/[0-9]*.png", "-i", str(HERE.parent / "voice/narration.mp3"),
+                             "-c:v", "libx264", "-crf", crf, "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(dest)], check=True)
+    print("Saved:", dest)
+
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+sub = p.add_subparsers(required=True)
+sub.add_parser("assets").set_defaults(run=assets)
+s = sub.add_parser("render")
+s.set_defaults(run=render)
+s.add_argument("out")
+s.add_argument("--mode", choices=MODES, default="preview")
+s.add_argument("--blender", default="blender -b --python-exit-code 1 --python")
+s.add_argument("--shots", type=lambda x: [int(i) for i in x.split(",")], help="only these shots, e.g. 3,7")
+s.add_argument("--w", type=int)
+s.add_argument("--samples", type=int)
+s.add_argument("--cpu", action="store_true")
+if __name__ == "__main__":
+    a = p.parse_args()
+    a.run(a)
