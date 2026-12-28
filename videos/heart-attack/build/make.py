@@ -27,6 +27,10 @@ TWO_MEN = (11, 12, 14)              # two scanned people at once: 4K instead of 
 KINDS = {2: (1, 2, 3, 4, 10, 13, 17), 5: (5, 9, 16), 8: (6, 7, 8, 15), 12: TWO_MEN}
 
 
+# Shots that move too fast for finish.py to work out the frames between; --between renders those frames for real.
+FAST = (2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16)
+
+
 def hours(s):
     return f"{s / 3600:.1f} hours" if s > 5400 else f"{s / 60:.0f} minutes"
 
@@ -61,6 +65,8 @@ def render(a):
     out = Path(a.out)
     w, samples, step, tex = MODES[a.mode]
     w, samples = a.w or w, a.samples or samples
+    if a.between:
+        step, a.shots = 1, a.shots or FAST
     frames = out / f"{a.mode}-{w}-{samples}"
     frames.mkdir(parents=True, exist_ok=True)
     cmd = shlex.split(a.blender) + [str(HERE / "film.py"), "--", str(frames)]
@@ -118,6 +124,9 @@ def render(a):
         whole = sum(min(took[k]) * (shots[n - 1][1] - shots[n - 1][0] + 1) for k, ns in KINDS.items() for n in ns)
         print(f"\nThe full render will take about {hours(whole * 1.1)} on this GPU.")
         return
+    if a.between:
+        print("The fast shots now have every frame.")
+        return
     missing = [f for f in want if not (frames / f"{f:05d}.png").exists()]
     if missing:
         print(len(missing), "frames are still missing, so the video was not joined.")
@@ -126,6 +135,9 @@ def render(a):
     done = tempfile.TemporaryDirectory()
     print("Adding the labels and watermark", flush=True)
     subprocess.run([sys.executable, HERE / "overlay.py", frames, done.name], check=True)
+    for f in Path(done.name).glob("[0-9]*.png"):                  # leave out extra frames made by --between
+        if int(f.stem) not in want:
+            f.unlink()
     if a.mode == "check":
         dest = out / "check.jpg"
         subprocess.run(ff + ["-pattern_type", "glob", "-i", f"{done.name}/[0-9]*.png", "-vf", "scale=360:-2,tile=6x3", "-frames:v", "1", "-q:v", "2", str(dest)], check=True)
@@ -149,6 +161,7 @@ s.add_argument("--shots", type=lambda x: [int(i) for i in x.split(",")], help="o
 s.add_argument("--w", type=int)
 s.add_argument("--samples", type=int)
 s.add_argument("--speed", action="store_true", help="render a few frames and say how long the whole job will take")
+s.add_argument("--between", action="store_true", help="also render every other frame of the fast shots, for finish.py")
 s.add_argument("--cpu", action="store_true")
 if __name__ == "__main__":
     a = p.parse_args()
