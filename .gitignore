@@ -19,3 +19,6 @@ videos/burj/
 videos/cat/
 videos/panda/
 videos/panda2/
+
+# downloaded models (tools/models.py): large, and not ours to republish
+library/
