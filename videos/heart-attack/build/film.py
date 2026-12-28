@@ -12,6 +12,7 @@ import numpy as np
 from mathutils import noise
 
 FPS, LAST = 30, 1824
+MARK = {}                           # places the labels point at, updated with every pose
 END = (LAST + 1) / FPS
 STEP = 0.0413                       # metres walked per clip frame, measured from the planted foot
 
@@ -329,6 +330,10 @@ def heart_shot(kind):
         cam = camera((0.13, -0.98, 0.06), (0.012, 0, -0.018), 82, 5.6)
         ctl = [n.outputs[0] for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.name.startswith("Dead")]
         L0 = [o.scale.copy() for o in lungs]
+        stream = Coronaries(hm)
+        lamps = [(o, o.data.energy) for o in bpy.data.objects if o.type == "LIGHT"]
+        spot = stream.nearest((0.0625, -0.083, 0.030))             # the front artery, clear of the vein beside it
+        block = stream.nearest((0.0613, -0.067, 0.0574))           # where the clot forms
 
         def update(t):
             br = 1 + 0.012 * math.sin(t * 2.2)
@@ -337,11 +342,17 @@ def heart_shot(kind):
             dm.location.z = -0.36 - 0.006 * math.sin(t * 2.2)
             a = V((0.13, -0.98, 0.06))
             b = V((0.012, 0, -0.018))
+            moved, near = 0.030 * t + 0.0028 * math.sin(2 * math.pi * 1.8 * t), None      # it surges with each beat
             if kind == "feeds":                                    # onto the front artery, then into it
                 beat(t, 1.8)
                 dead = 0
-                x = ss(t, 15.35, 17.75)
-                loc, at = a.lerp(V((0.085, -0.36, 0.065)), x), b.lerp(V((0.052, -0.05, 0.022)), x)
+                stream.flow(t, moved)
+                x, y = ss(t, 15.3, 16.45), ss(t, 16.9, 17.75)      # close enough to see the cells, then on into the artery
+                p = V(stream.C[spot]) * 0.6 + V((0.0625, -0.083, 0.030)) * 0.4
+                loc, at = a.lerp(p + V((0.030, -0.150 + 0.045 * y, 0.022)), x), b.lerp(p, x)
+                near = p
+                for l, e in lamps:                                 # softer light up close, or the wet surface burns out
+                    l.data.energy = e * (1 - 0.42 * x)
             elif kind == "dying":
                 w = 1 - 0.55 * ss(t, 29, 32.5)
                 beat(t, 1.8, w)
@@ -355,7 +366,13 @@ def heart_shot(kind):
                 loc, at = Matrix.Rotation(an, 3, "Z") @ (a * (0.86 + 0.16 * ss(t, 55.1, 59.3))), b
             for c in ctl:
                 c.default_value = dead
-            aim_camera(cam, loc + sway(t, 0.005), at + sway(t, 0.002, 3), focus=at + V((0.02, -0.08, 0)))
+            if kind == "dying":                                    # nothing gets past the clot
+                stream.flow(t, moved, block, 0.03 * 28.8 + 0.012 * ss(t, 28.4, 29.6))
+            elif kind == "scar":
+                stream.flow(t, moved)
+            aim_camera(cam, loc + sway(t, 0.005), at + sway(t, 0.002, 3), focus=near or at + V((0.02, -0.08, 0)))
+            MARK["artery"] = V(stream.C[spot])
+            MARK["muscle"] = V((0.052, -0.098, -0.045))
         return update
     return build
 
@@ -670,6 +687,9 @@ def artery(kind):
         P = Artery.PY
 
         def update(t):
+            MARK["fat"] = V((-0.30, P - 1.7, -0.62))
+            MARK["clot"] = V((A.gap.x * 0.4, P - 1.4, A.gap.z * 0.4))
+            MARK["stent"] = V((0.62, P - 1.9, 0.62))
             home, at = V((0.10, 1.05, 0.22)), V((0, P - 1, -0.02))
             if kind == "fat":
                 x = ss(t, 17.5, 21.6)
@@ -922,10 +942,10 @@ def cpr():
     a, b = (bpy.data.objects.new(n, None) for n in ("PressA", "PressB"))
     for o in (a, b):
         bpy.context.scene.collection.objects.link(o)
-        o.location = chest
+        o.location = chest + V((0, -0.03, 0))                      # under the middle of the hands
     for o in vm:                                                  # the chest gives under the hands
         w = o.modifiers.new("Press", "WARP")
-        w.object_from, w.object_to, w.falloff_radius, w.falloff_type = a, b, 0.17, "SMOOTH"
+        w.object_from, w.object_to, w.falloff_radius, w.falloff_type = a, b, 0.27 / o.matrix_world.to_scale().x, "SMOOTH"      # radius is in the mesh's own units
         o.modifiers.move(len(o.modifiers) - 1, len(o.modifiers) - 2)
     er, em, e = eric()
     light = area((-1.1, -1.4, 2.0), (0, 0, 0.6), 0.8, 26, (1, 0.94, 0.88))
@@ -952,7 +972,7 @@ def cpr():
             dz = (sh.z - want.z) * on
             e.rot("spine_01", (1, 0, 0), max(min(math.degrees(dz / max(abs(sh.y - hp.y), 0.15)), 12), -12))
         e.rot("neck", (1, 0, 0), -6 * on)
-        for s, k, lift in (("r", -1, 0.045), ("l", 1, 0.075)):
+        for s, k, lift in (("r", -1, 0.066), ("l", 1, 0.098)):
             u = e.pos(f"upperarm_{s}")
             idle = V((chest.x + k * 0.17, 0.02 + chest.y, chest.z + 0.20))
             p = idle.lerp(chest + V((k * 0.012, 0.055, lift - press)), on)
@@ -967,6 +987,29 @@ def cpr():
 SHOTS = [(0.00, walk()), (5.30, grab()), (10.04, grab(True)), (13.96, push_in), (15.36, heart_shot("feeds")), (17.60, artery("fat")), (21.50, artery("tear")), (23.66, artery("clot")),
          (28.82, heart_shot("dying")), (33.72, collapse), (36.92, call), (40.76, sit), (43.10, aspirin), (45.96, cpr), (52.94, artery("stent")), (55.06, heart_shot("scar")), (59.30, walk(False))]
 TISSUE = (4, 5, 6, 7, 8, 14, 15)
+
+
+# What each label says, what it points at, when it shows, and where the text sits (share of width and height).
+LABELS = [("Coronary artery", "artery", 15.75, 17.45, (0.29, 0.30)), ("Fatty plaque", "fat", 18.6, 21.35, (0.30, 0.79)), ("Blood clot", "clot", 26.3, 28.7, (0.70, 0.22)),
+          ("Dying muscle", "muscle", 30.8, 33.6, (0.28, 0.79)), ("Stent", "stent", 53.95, 55.0, (0.74, 0.20))]
+
+
+def label_track(out):
+    """Save where each label's target is on screen, frame by frame, for overlay.py."""
+    from bpy_extras.object_utils import world_to_camera_view
+    data = []
+    for text, mark, a, b, pos in LABELS:
+        fa, fb = math.ceil(a * FPS), math.floor(b * FPS)
+        reset(108, 192, 1, 0)
+        update, pts = SHOTS[shot_of(fa)][1](), []
+        for f in range(fa, fb + 1):
+            update(f / FPS)
+            upd()
+            p = world_to_camera_view(bpy.context.scene, bpy.context.scene.camera, MARK[mark])
+            pts.append([round(p.x, 4), round(1 - p.y, 4)])
+        data.append({"text": text, "first": fa, "at": pos, "target": pts})
+        print("LABEL", text, fa, fb, pts[0], pts[-1], flush=True)
+    Path(out).write_text(json.dumps(data))
 
 
 def shot_of(f):
@@ -1014,6 +1057,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("out")
     p.add_argument("--list", action="store_true", help="write the frame range of every shot to out/shots.json and stop")
+    p.add_argument("--labels", action="store_true", help="write the label positions to the file named by out and stop")
     p.add_argument("--frames", default=f"0-{LAST}", help="e.g. 0-300 or 75,280,900")
     p.add_argument("--step", type=int, default=1)
     p.add_argument("--w", type=int, default=1080)
@@ -1023,6 +1067,8 @@ def main():
     p.add_argument("--textures", type=int, default=0, help="largest texture size, for quick previews")
     p.add_argument("--gpu", action="store_true")
     a = p.parse_args(argv)
+    if a.labels:
+        return label_track(a.out)
     todo = []
     for x in a.frames.split(","):
         lo, _, hi = x.partition("-")

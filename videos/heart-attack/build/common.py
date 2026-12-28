@@ -472,6 +472,183 @@ def heart(scale=0.42, dead=None, frame=8):
     return piv, meshes
 
 
+class Coronaries:
+    """The heart's own arteries made see-through, with red blood cells streaming along every branch.
+
+    The middle line of each branch is found from the mesh: points at equal distance from the inlet form rings, and
+    the ring centres are the line. The rings belong to the mesh, so the stream follows the heartbeat."""
+    RING = 0.0022
+
+    def __init__(self, meshes, count=1900, seed=5):
+        import heapq
+        import numpy as np
+        self.np = np
+        self.o = [o for o in meshes if o.material_slots[0].material.name.startswith("arteries")]
+        co, ed = self.read(edges=True)
+        k, inv = np.unique(co.round(5), axis=0, return_inverse=True)
+        self.inv, n = inv.ravel(), len(k)
+        self.count = np.bincount(self.inv, minlength=n)
+        ed = np.unique(np.sort(self.inv[ed], axis=1), axis=0)
+        ed = ed[ed[:, 0] != ed[:, 1]]
+        L = np.linalg.norm(k[ed[:, 0]] - k[ed[:, 1]], axis=1)
+        near = [[] for _ in range(n)]
+        for (a, b), l in zip(ed.tolist(), L.tolist()):
+            near[a].append((b, l))
+            near[b].append((a, l))
+        dist, isl = np.full(n, np.inf), np.full(n, -1)
+        aorta = np.array((0.0, 0.0, 0.10))                         # arteries start where the great vessels leave the heart
+        order = np.argsort(np.linalg.norm(k - aorta, axis=1))
+        num = 0
+        for r in order.tolist():
+            if isl[r] >= 0:
+                continue
+            dist[r], isl[r], q = 0.0, num, [(0.0, r)]
+            while q:
+                d, a = heapq.heappop(q)
+                if d > dist[a]:
+                    continue
+                for b, l in near[a]:
+                    if d + l < dist[b]:
+                        dist[b], isl[b] = d + l, num
+                        heapq.heappush(q, (d + l, b))
+            num += 1
+        band = (dist / self.RING).astype(int)
+        # One node per connected piece of each ring.
+        same = (band[ed[:, 0]] == band[ed[:, 1]])
+        p, e = np.arange(n), ed[same]
+        while True:
+            q = p.copy()
+            np.minimum.at(q, e[:, 0], p[e[:, 1]])
+            np.minimum.at(q, e[:, 1], p[e[:, 0]])
+            q = q[q]
+            if (q == p).all():
+                break
+            p = q
+        _, self.node = np.unique(p, return_inverse=True)
+        N = self.node.max() + 1
+        self.size = np.bincount(self.node, minlength=N)
+        nb = np.zeros(N, int)
+        nb[self.node] = band
+        up = ed[~same]
+        a, b = self.node[up[:, 0]], self.node[up[:, 1]]
+        flip = nb[a] > nb[b]
+        a[flip], b[flip] = b[flip], a[flip].copy()
+        kids, parent = [[] for _ in range(N)], np.full(N, -1)
+        pair, c = np.unique(np.stack([a, b], 1), axis=0, return_counts=True)
+        for (x, y), _c in sorted(zip(pair.tolist(), c.tolist()), key=lambda z: -z[1]):
+            if parent[y] < 0 and nb[x] < nb[y]:
+                parent[y] = x
+                kids[x].append(y)
+        C, R = self.centres(k)
+        self.R = np.minimum(R, 0.006)
+        below = np.ones(N)
+        for x in np.argsort(-nb):
+            if parent[x] >= 0:
+                below[parent[x]] += below[x]
+        rng = np.random.default_rng(seed)
+        roots = [x for x in range(N) if parent[x] < 0 and below[x] > 12]
+        w = np.array([below[x] for x in roots])
+        self.path = []
+        for x in rng.choice(roots, 420, p=w / w.sum()):
+            line = [x]
+            while kids[line[-1]]:
+                z = kids[line[-1]]
+                pw = np.array([below[i] for i in z])
+                line.append(z[rng.choice(len(z), p=pw / pw.sum())])
+            if len(line) > 6:
+                self.path.append(np.array(line))
+        ln = np.array([len(x) for x in self.path])
+        self.which = rng.choice(len(self.path), count, p=ln / ln.sum())
+        self.s0, self.len = rng.random(count) * ln[self.which], ln[self.which]
+        self.off = rng.normal(size=(count, 3))
+        self.off /= np.linalg.norm(self.off, axis=1)[:, None]
+        self.off *= rng.random(count)[:, None] ** 0.5 * 0.5
+        self.pace = 1.15 - 0.6 * np.linalg.norm(self.off, axis=1)  # faster in the middle
+        cm = M("StreamCell")
+        cm.bsdf(Base_Color=(0.50, 0.012, 0.010), Roughness=0.3, Coat_Weight=0.4, Coat_Roughness=0.15, Emission_Color=(0.7, 0.02, 0.015, 1), Emission_Strength=0.25)
+        # All cells are one mesh, moved together each frame. A light shape: each is only a few pixels wide.
+        m, prof = 14, [(0.0, 0.055), (0.22, 0.075), (0.36, 0.13), (0.46, 0.10), (0.5, 0.0), (0.46, -0.10), (0.36, -0.13), (0.22, -0.075), (0.0, -0.055)]
+        self.cv = np.array([(x * math.cos(2 * math.pi * i / m), x * math.sin(2 * math.pi * i / m), z) for x, z in prof for i in range(m)])
+        fs = np.array([(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(prof) - 1) for j in range(m)])
+        nv = len(self.cv)
+        me = bpy.data.meshes.new("Stream")
+        me.from_pydata(np.zeros((count * nv, 3)).tolist(), [], (fs[None] + np.arange(count)[:, None, None] * nv).reshape(-1, 4).tolist())
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        me.materials.append(cm.m)
+        self.me, self.ob = me, bpy.data.objects.new("Stream", me)
+        bpy.context.scene.collection.objects.link(self.ob)
+        self.ang, self.rate = rng.uniform(0, 6.28, (count, 2)), rng.uniform(-1.5, 1.5, (count, 2))
+        for mat in {o.material_slots[0].material for o in self.o}:
+            h = M.__new__(M)
+            h.m, h.t = mat, mat.node_tree
+            h.p = next(x for x in h.t.nodes if x.type == "BSDF_PRINCIPLED")
+            edge = h.n("ShaderNodeLayerWeight", {"Blend": 0.35}).outputs["Facing"]
+            h.bsdf(Alpha=h.n("ShaderNodeMapRange", {"Value": edge, "From Min": 0.2, "From Max": 0.85, "To Min": 0.16, "To Max": 0.95}).outputs[0], Base_Color=(0.62, 0.05, 0.035), Subsurface_Weight=0.0)
+
+    def nearest(self, p):
+        """The middle-line point closest to world position p."""
+        k = self.weld(self.read())
+        return int(self.np.linalg.norm(self.centres(k)[0] - self.np.array(p), axis=1).argmin())
+
+    def weld(self, co):
+        np = self.np
+        return np.stack([np.bincount(self.inv, co[:, i], len(self.count)) for i in range(3)], 1) / self.count[:, None]
+
+    def flow(self, t, moved, block=None, held=0.0):
+        """Put every cell where it is after the stream has moved `moved` metres. With `block` (a middle-line point),
+        cells on that artery stop after `held` metres and the vessel beyond the block runs empty."""
+        np = self.np
+        co = self.read()
+        C, _ = self.centres(self.weld(co))
+        self.C = C
+        far, end = np.full(len(self.s0), float(moved)), self.len - 1.001
+        if block is not None:
+            at = np.array([next(iter(np.flatnonzero(p == block)), -1) for p in self.path])[self.which]
+            far, end = np.where(at > 0, held, far), np.where(at > 0, np.maximum(at, 1.0), end)
+        s = (self.s0 + far / self.RING * self.pace) % end
+        i, f = s.astype(int), (s % 1)[:, None]
+        a = np.array([self.path[w][j] for w, j in zip(self.which, i)])
+        b = np.array([self.path[w][j + 1] for w, j in zip(self.which, i)])
+        rad = self.R[a] * (1 - f[:, 0]) + self.R[b] * f[:, 0]
+        size = np.minimum(rad * 1.25, 0.0025) * np.clip(np.minimum(s, self.len - 1 - s) / 2, 0.01, 1)
+        P = C[a] * (1 - f) + C[b] * f + self.off * rad[:, None]
+        u, v = (self.ang + self.rate * t * 2).T
+        z = np.stack([np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v)], 1)
+        x = np.cross(z, np.where(np.abs(z[:, :1]) < 0.8, [[1.0, 0, 0]], [[0, 1.0, 0]]))
+        x /= np.linalg.norm(x, axis=1)[:, None]
+        y = np.cross(z, x)
+        c = self.cv
+        V_ = P[:, None] + size[:, None, None] * (c[None, :, :1] * x[:, None] + c[None, :, 1:2] * y[:, None] + c[None, :, 2:] * z[:, None])
+        self.me.vertices.foreach_set("co", V_.reshape(-1).astype(np.float32))
+        self.me.update()
+
+
+    def read(self, edges=False):
+        """World positions of every artery vertex at the current heartbeat."""
+        np = self.np
+        upd()
+        dg = bpy.context.evaluated_depsgraph_get()
+        out, es, n = [], [], 0
+        for o in self.o:
+            e = o.evaluated_get(dg)
+            m = e.to_mesh()
+            c = np.empty(len(m.vertices) * 3, np.float32)
+            m.vertices.foreach_get("co", c)
+            mw = np.array(e.matrix_world)
+            out.append(c.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])
+            if edges:
+                x = np.empty(len(m.edges) * 2, int)
+                m.edges.foreach_get("vertices", x)
+                es.append(x.reshape(-1, 2) + n)
+            n += len(m.vertices)
+            e.to_mesh_clear()
+        return (np.concatenate(out), np.concatenate(es)) if edges else np.concatenate(out)
+
+    def centres(self, k):
+        np = self.np
+        C = np.stack([np.bincount(self.node, k[:, i], len(self.size)) for i in range(3)], 1) / self.size[:, None]
+        R = np.bincount(self.node, np.linalg.norm(k - C[self.node], axis=1), len(self.size)) / self.size
+        return C, R
 def ribs(bone_scale=0.0468, cut=None):
     """Only the rib cage and spine, standing on z=0 at person size. `cut` = empty whose unit sphere opens the bone."""
     root, meshes, arm = load("skeleton")

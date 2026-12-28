@@ -8,7 +8,7 @@ preview = 540x960, 24 samples, 15 frames a second
 final   = 1080x1920, 128 samples, 30 frames a second
 
 Every shot runs in its own Blender, so memory is freed between shots. Finished frames are kept: run it again to resume."""
-import argparse, json, os, shlex, shutil, subprocess, sys, urllib.request
+import argparse, json, os, shlex, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -19,6 +19,8 @@ MODELS = {"heart-a": "bdb9d77136b64612bacabae60a5ed9ce", "man-walking": "143a2b1
           "man-eric": "a46bc9f67aaa415bb4f3241eef900e7f", "skeleton": "ee87f94159cf4767b1977659db3fb7aa"}
 HDRI = "urban_street_03"
 TEXTURES = ("asphalt_02", "concrete_floor_02", "large_grey_tiles", "red_brick_03")
+# Raise a shot's number when its look or motion changes, so its old frames are rendered again.
+REVISION = {n: 2 for n in (2, 3, 4, 5, 9, 10, 11, 12, 14, 16)}
 MODES = {"check": (540, 24, 1, 2048), "preview": (540, 24, 2, 2048), "final": (1080, 128, 1, 0)}
 
 
@@ -65,6 +67,14 @@ def render(a):
         want += todo
         if a.shots and n not in a.shots:
             continue
+        rev, mark = str(REVISION.get(n, 1)), frames / f"shot-{n:02d}.rev"
+        if (mark.read_text() if mark.exists() else "1") != rev:
+            old = [f for f in todo if (frames / f"{f:05d}.png").exists()]
+            for f in old:
+                (frames / f"{f:05d}.png").unlink()
+            if old:
+                print(f"Shot {n} has changed: rendering its {len(old)} frames again", flush=True)
+        mark.write_text(rev)
         left = [f for f in todo if not (frames / f"{f:05d}.png").exists()]
         if not left:
             continue
@@ -83,13 +93,16 @@ def render(a):
         print(len(missing), "frames are still missing, so the video was not joined.")
         return
     ff = ["ffmpeg", "-y", "-loglevel", "error"]
+    done = tempfile.TemporaryDirectory()
+    print("Adding the labels and watermark", flush=True)
+    subprocess.run([sys.executable, HERE / "overlay.py", frames, done.name], check=True)
     if a.mode == "check":
         dest = out / "check.jpg"
-        subprocess.run(ff + ["-pattern_type", "glob", "-i", f"{frames}/[0-9]*.png", "-vf", "scale=360:-2,tile=6x3", "-frames:v", "1", "-q:v", "2", str(dest)], check=True)
+        subprocess.run(ff + ["-pattern_type", "glob", "-i", f"{done.name}/[0-9]*.png", "-vf", "scale=360:-2,tile=6x3", "-frames:v", "1", "-q:v", "2", str(dest)], check=True)
     else:
         dest = out / f"heart-attack-{a.mode}.mp4"
-        crf = "14" if a.mode == "final" else "18"
-        subprocess.run(ff + ["-framerate", f"30/{step}", "-pattern_type", "glob", "-i", f"{frames}/[0-9]*.png", "-i", str(HERE.parent / "voice/narration.mp3"),
+        crf = "14" if a.mode == "final" else "21"
+        subprocess.run(ff + ["-framerate", f"30/{step}", "-pattern_type", "glob", "-i", f"{done.name}/[0-9]*.png", "-i", str(HERE.parent / "voice/narration.mp3"),
                              "-c:v", "libx264", "-crf", crf, "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(dest)], check=True)
     print("Saved:", dest)
 
