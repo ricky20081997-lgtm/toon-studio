@@ -14,6 +14,8 @@ import overlay
 
 HERE = Path(__file__).resolve().parent
 W, H, FPS = 1080, 1920, 30
+X264 = ["-c:v", "libx264", "-crf", "17", "-preset", "medium"]
+NVENC = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "18", "-b:v", "0", "-maxrate", "60M", "-bufsize", "90M", "-spatial-aq", "1", "-profile:v", "high"]
 grey = lambda a: cv2.cvtColor(a, cv2.COLOR_RGB2GRAY)
 
 
@@ -73,6 +75,17 @@ def plan(have, shots):
     return jobs, missing
 
 
+def encoder():
+    """The GPU's video encoder if this machine has one that works, else the processor's."""
+    try:
+        t = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc=s={W}x{H}:r={FPS}:d=0.5", "-pix_fmt", "yuv420p", *NVENC, "-f", "null", "-"], capture_output=True, timeout=60)
+        gpu = t.returncode == 0
+    except subprocess.TimeoutExpired:
+        gpu = False
+    print("Encoding on the", "GPU" if gpu else "processor (no usable GPU encoder here)", flush=True)
+    return NVENC if gpu else X264
+
+
 def main(src, dest):
     src, dest = Path(src), Path(dest)
     have = {int(f.stem): f for f in src.glob("[0-9]*.png") if f.stat().st_size}
@@ -85,7 +98,7 @@ def main(src, dest):
     part = dest.with_suffix(".part.mp4")
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                            "-i", str(HERE.parent / "sound/mix.m4a"), "-map", "0:v", "-map", "1:a", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
+                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", *encoder(),
                            "-c:a", "copy", "-movflags", "+faststart", str(part)], stdin=subprocess.PIPE)
     t0 = time.time()
     with ProcessPoolExecutor() as p:

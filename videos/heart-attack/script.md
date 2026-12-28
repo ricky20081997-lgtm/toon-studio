@@ -74,4 +74,4 @@ resumes after an interruption and adds the voice. `colab/heart_attack.ipynb` run
   are placed from the same timings as the animation. Everything in `sound/` was generated with the person's ElevenLabs account.
 - `build/overlay.py` draws the captions (split by hand in `CAPTIONS`), labels and watermark.
 - `build/finish.py FRAMES_DIR OUT.mp4` makes 1080x1920 at 30 frames a second from any rendered frames, filling in every
-  other frame if only half were rendered. The FINISH cell in the Colab notebook runs it, with no GPU.
+  other frame if only half were rendered. The FINISH cell in the Colab notebook runs it. It encodes on a T4 or L4 when there is one, and also works without a GPU.

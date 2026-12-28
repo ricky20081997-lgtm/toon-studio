@@ -99,9 +99,9 @@ def draw(im, frame, labels, spoken=()):
                 ds.text((x, y + 4 * u), word, font=f, fill=215, anchor="lm", stroke_width=round(9 * u))
                 (ImageDraw.Draw(lit) if i == now else di).text((x, y), word, font=f, fill=255, anchor="lm")
                 x += f.getlength(word) + gap
-    im = Image.composite(Image.new("RGB", (w, h)), im, shade.resize((w, h), Image.LANCZOS))
-    im = Image.composite(Image.new("RGB", (w, h), (255, 255, 255)), im, ink.resize((w, h), Image.LANCZOS))
-    return Image.composite(Image.new("RGB", (w, h), (255, 214, 40)), im, lit.resize((w, h), Image.LANCZOS)) if lit else im
+    im = Image.composite(Image.new("RGB", (w, h)), im, shade.reduce(SS))
+    im = Image.composite(Image.new("RGB", (w, h), (255, 255, 255)), im, ink.reduce(SS))
+    return Image.composite(Image.new("RGB", (w, h), (255, 214, 40)), im, lit.reduce(SS)) if lit else im
 
 
 def one(job):
