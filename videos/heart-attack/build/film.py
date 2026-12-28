@@ -972,23 +972,34 @@ def shot_of(f):
     return max(i for i, (a, _) in enumerate(SHOTS) if f / FPS >= a - 1e-6)
 
 
-def use_gpu():
+# Ways to use the GPU, best first: ray tracing kind, and whether the denoiser runs on the GPU too.
+# Nvidia's own denoiser is left out: Colab's driver does not include it.
+GPU_WAYS = [("OPTIX", True), ("OPTIX", False), ("CUDA", True), ("CUDA", False)]
+
+
+def use_gpu(way):
+    kind, fast_denoise = GPU_WAYS[way]
     pr = bpy.context.preferences.addons["cycles"].preferences
-    for kind in ("OPTIX", "CUDA"):
-        try:
-            pr.compute_device_type = kind
-        except TypeError:
-            continue
-        pr.get_devices()
-        got = [d for d in pr.devices if d.type == kind]
-        if got:
-            for d in pr.devices:
-                d.use = d.type == kind
-            bpy.context.scene.cycles.device = "GPU"
-            bpy.context.scene.cycles.denoiser = "OPTIX" if kind == "OPTIX" else "OPENIMAGEDENOISE"
-            print("GPU:", ", ".join(d.name for d in got), kind, flush=True)
-            return
-    sys.exit("No GPU found. In Colab choose Runtime > Change runtime type > GPU, then run the cells again.")
+    pr.compute_device_type = kind
+    pr.get_devices()
+    got = [d for d in pr.devices if d.type == kind]
+    if not got:
+        return False
+    for d in pr.devices:
+        d.use = d.type == kind
+    c = bpy.context.scene.cycles
+    c.device, c.denoiser, c.denoising_use_gpu = "GPU", "OPENIMAGEDENOISE", fast_denoise
+    print("GPU:", ", ".join(d.name for d in got), kind, "| denoising on the", "GPU" if fast_denoise else "CPU", flush=True)
+    return True
+
+
+def next_gpu(way):
+    """The first way from `way` on that this machine offers."""
+    while way < len(GPU_WAYS):
+        if use_gpu(way):
+            return way
+        way += 1
+    sys.exit("No GPU works here. In Colab choose Runtime > Change runtime type > GPU, then run the cells again.")
 
 
 def ranges():
@@ -1025,6 +1036,8 @@ def main():
     todo = todo[len(todo) * (i - 1) // n: len(todo) * i // n]
     print(len(todo), "frames to render", flush=True)
     now, update, t0 = None, None, time.time()
+    remember = out / "gpu-way.txt"                                # so later shots skip what failed
+    way = int(remember.read_text()) if remember.exists() else 0
     for k, f in enumerate(todo):
         s = shot_of(f)
         if s != now:
@@ -1040,12 +1053,21 @@ def main():
                 sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 5, 3, 3
                 sc.cycles.adaptive_threshold = 0.03
             if a.gpu:
-                use_gpu()
+                way = next_gpu(way)
         t1 = time.time()
         update(f / FPS)
         t1 = time.time() - t1
         tmp = out / f".{f:05d}.png"
-        render(tmp)
+        while True:
+            try:
+                render(tmp)
+                break
+            except RuntimeError as e:
+                if not a.gpu:
+                    raise
+                print("GPU problem, trying another way:", str(e).strip().splitlines()[0], flush=True)
+                way = next_gpu(way + 1)
+                remember.write_text(str(way))
         tmp.replace(name(f))
         print(f"FRAME {f} shot {s + 1} ({k + 1}/{len(todo)}, {(time.time() - t0) / (k + 1):.1f} s each, posing {t1:.1f} s)", flush=True)
 
