@@ -1,6 +1,6 @@
 # What happens to your heart during a heart attack
 
-Status: script, voice and key stills approved 2026-12-28. Motion preview under review; no full render before a yes. 1080x1920, 30 fps, 171 words, about 61 seconds.
+Status: script, voice, key stills and motion approved 2026-12-28 (final render asked for). Captions, sound effects and music still to add; they go on after the render. 1080x1920, 30 fps, 171 words, about 61 seconds.
 
 | # | Voice | On screen |
 |---|---|---|

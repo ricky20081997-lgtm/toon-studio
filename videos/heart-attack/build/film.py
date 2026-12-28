@@ -1095,6 +1095,7 @@ def main():
             if a.textures:
                 sc.render.use_simplify = True
                 sc.cycles.texture_limit = sc.cycles.texture_limit_render = str(a.textures)
+            sc.cycles.adaptive_threshold = 0.02
             update = SHOTS[s][1]()
             if s in TISSUE:                                       # deep bounces in tissue cost hours and change little
                 sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 5, 3, 3
@@ -1103,7 +1104,7 @@ def main():
                 way = next_gpu(way)
         t1 = time.time()
         update(f / FPS)
-        t1 = time.time() - t1
+        t1, t2 = time.time() - t1, time.time()
         tmp = out / f".{f:05d}.png"
         while True:
             try:
@@ -1116,7 +1117,7 @@ def main():
                 way = next_gpu(way + 1)
                 remember.write_text(str(way))
         tmp.replace(name(f))
-        print(f"FRAME {f} shot {s + 1} ({k + 1}/{len(todo)}, {(time.time() - t0) / (k + 1):.1f} s each, posing {t1:.1f} s)", flush=True)
+        print(f"FRAME {f} shot {s + 1} ({k + 1}/{len(todo)}, {(time.time() - t0) / (k + 1):.1f} s each, this one {time.time() - t2 + t1:.1f} s)", flush=True)
 
 
 if __name__ == "__main__":
