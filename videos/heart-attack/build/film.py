@@ -17,14 +17,12 @@ STEP = 0.0413                       # metres walked per clip frame, measured fro
 
 
 # ---------- people ----------
-def nathan(sweaty=False):
+def nathan():
     root, meshes, arm = person("man-walking", 0)
     r = Rig(arm)
     r.bake(67)
     r.play(0)
     hair(r, meshes)
-    if sweaty:
-        sweat(r, meshes)
     return root, meshes, r
 
 
@@ -45,8 +43,8 @@ def move(root, r, bone, to):
     upd()
 
 
-def clutch(r, t, lean=27, left=True):
-    """Bent over in pain, right hand gripping the chest, left arm rigid. Works for any person facing -Y."""
+def clutch(r, t, lean=27, left=True, right=True):
+    """Bent over in pain, right hand gripping the shirt over the heart, left arm rigid. Works for any person facing -Y."""
     shake = lambda k: 0.7 * noise.noise(V((t * 9, k, 0)))
     breath = 1.6 * math.sin(t * 5.2)
     for n, d in (("spine_01", 0.36), ("spine_02", 0.34), ("spine_03", 0.30)):
@@ -59,9 +57,10 @@ def clutch(r, t, lean=27, left=True):
     at = lambda x, y, z: c + q @ V((x, y, z))
     r.rot("shoulder_r", (0, 1, 0), 10)
     r.rot("shoulder_l", (0, 1, 0), -10)
-    r.limb("upperarm_r", "lowerarm_r", "hand_r", at(-0.035, -0.150, -0.015 + 0.002 * shake(4)), at(-0.45, -0.10, -0.50))
-    r.hand("r", q @ V((0.95, -0.02, 0.22)), q @ V((0.12, 1, 0.05)))
-    r.curl("r", (34, 58, 42))
+    if right:
+        r.limb("upperarm_r", "lowerarm_r", "hand_r", at(-0.035, -0.128, -0.015 + 0.002 * shake(4)), at(-0.45, -0.10, -0.50))
+        r.hand("r", q @ V((0.95, 0.05, 0.30)), q @ V((0.12, 1, 0.05)))
+        r.curl("r", (14, 30, 22))
     if left:
         r.limb("upperarm_l", "lowerarm_l", "hand_l", at(0.27, -0.17, -0.36) + V((0, 0, 0.003 * shake(5))), at(0.7, 0.45, -0.3))
         r.hand("l", (-0.15, -0.55, -0.82), (-0.95, 0.1, 0.1))
@@ -258,8 +257,8 @@ PHASE = 40.5 - 5.30 * FPS - stride(99)      # he comes to rest at clip frame 40.
 def grab(pain_path=False):
     def build():
         street()
-        root, meshes, r = nathan(True)
-        skin_material(meshes)
+        root, meshes, r = nathan()
+        skin_material(meshes, wet=0.55)
         light = key_light(None, 17)
         cam = camera((0, -2, 1.3), (0, 0, 1.2), 56, 2.2)
 
@@ -290,9 +289,9 @@ def grab(pain_path=False):
 def push_in():
     """13.96: the camera drives at his chest, and it opens."""
     street()
-    root, meshes, r = nathan(True)
+    root, meshes, r = nathan()
     e, g, window = chest_window(r)
-    skin_material(meshes, e)
+    skin_material(meshes, e, 0.55)
     inside = [o for o in bpy.data.objects if g in ancestors(o)]
     light = key_light(None, 20)
     cam = camera((0, -2, 1.3), (0, 0, 1.2), 50, 2.0)
@@ -302,8 +301,7 @@ def push_in():
         beat(t, 1.8)
         root.location.y = y
         r.step(PHASE + 5.30 * FPS + stride(99))
-        for n in ("spine_01", "spine_02", "spine_03"):
-            r.rot(n, (1, 0, 0), 1.2 * math.sin(t * 6))
+        clutch(r, t, 13, right=False)                              # still bent in pain; his hand has dropped to clear the view
         k = ss(t, 13.98, 14.75)
         window(k * 1.12)
         for o in inside:
@@ -711,8 +709,8 @@ def artery(kind):
 def collapse():
     """33.72: he waits, and his legs give way."""
     street()
-    root, meshes, r = nathan(True)
-    skin_material(meshes)
+    root, meshes, r = nathan()
+    skin_material(meshes, wet=0.55)
     light = key_light(None, 20)
     cam = camera((0, -2, 1.3), (0, 0, 1.2), 40, 2.4)
 
@@ -749,8 +747,8 @@ def collapse():
 def call():
     """36.92: a passer-by kneels beside him, already on the phone."""
     street()
-    root, meshes, r = nathan(True)
-    skin_material(meshes)
+    root, meshes, r = nathan()
+    skin_material(meshes, wet=0.55)
     er, em, e = eric()
     ph = phone()
     light = key_light(None, 22)
@@ -787,15 +785,15 @@ def call():
 def sit():
     """40.76: he is helped down to sit against the wall."""
     street()
-    root, meshes, r = nathan(True)
-    skin_material(meshes)
+    root, meshes, r = nathan()
+    skin_material(meshes, wet=0.55)
     er, em, e = eric()
     ph = phone()
     light = key_light(None, 24)
     cam = camera((0, -2, 1.3), (0, 0, 1.2), 38, 2.8)
 
     def update(t):
-        d = ss(t, 40.7, 41.75)
+        d = ss(t, 40.35, 41.45)
         root.rotation_euler = (0, 0, 0)
         root.location = (0, 0, 0)
         r.play(36)
@@ -810,13 +808,13 @@ def sit():
         c = r.pos("spine_03")
         Q = Quaternion((1, 0, 0), math.radians(lean))
         at = lambda x, y, z: c + Q @ V((x, y, z))
-        r.limb("upperarm_r", "lowerarm_r", "hand_r", at(-0.03, -0.155, -0.03), at(-0.45, -0.1, -0.5))
-        r.hand("r", Q @ V((0.95, -0.02, 0.2)), Q @ V((0.1, 1, 0.05)))
-        r.curl("r", (26, 40, 30))
+        r.limb("upperarm_r", "lowerarm_r", "hand_r", at(-0.03, -0.130, -0.03), at(-0.45, -0.1, -0.5))
+        r.hand("r", Q @ V((0.95, 0.05, 0.28)), Q @ V((0.1, 1, 0.05)))
+        r.curl("r", (14, 30, 22))
         pain(r, Quaternion((1, 0, 0), math.radians(lean + 10)), 14, 6)
         for s, k in (("l", 1), ("r", -1)):
             h = r.pos(f"upperleg_{s}")
-            f = V((h.x + k * 0.05, h.y - 0.56, h.z - (0.15 + 0.26 * (1 - d))))
+            f = V((h.x + k * 0.05, h.y - 0.56, h.z + 0.022 - 0.26 * (1 - d)))
             r.limb(f"upperleg_{s}", f"lowerleg_{s}", f"foot_{s}", f, h + V((k * 0.25, -0.5, 1)))
             ft = r.pos(f"foot_{s}")
             r.aim(f"foot_{s}", f"ball_{s}", ft + V((k * 0.1, -0.9, -0.42)))
@@ -826,7 +824,7 @@ def sit():
         r.curl("l", (15, 20, 14))
         root.rotation_euler = (0, 0, math.radians(q))
         upd()
-        move(root, r, "hip", (1.62 - 0.155 - 0.05 * (1 - d), 0.0, 0.155 + 0.26 * (1 - d)))
+        move(root, r, "hip", (1.62 - 0.155 - 0.05 * (1 - d), 0.0, 0.078 + 0.26 * (1 - d)))
         rescuer(er, e, 24 + 6 * (1 - d), (1.06, 0.66))
         e.rot("neck", (0, 0, 1), 16)
         e.rot("head", (0, 0, 1), 22)
@@ -894,8 +892,8 @@ def aspirin():
 def cpr():
     """45.96: he has collapsed. Push hard and fast, about 110 a minute, about 5 cm deep."""
     street()
-    root, vm, r = nathan(True)
-    skin_material(vm)
+    root, vm, r = nathan()
+    skin_material(vm, wet=0.4)
     r.play(33)
     for s, k in (("l", 1), ("r", -1)):
         h = r.pos(f"upperleg_{s}")
@@ -904,9 +902,12 @@ def cpr():
         r.limb(f"upperarm_{s}", f"lowerarm_{s}", f"hand_{s}", (u.x + k * 0.24, 0.02, u.z - 0.46), (u.x + k * 0.6, 0.3, u.z - 0.2))
         r.hand(s, (k * 0.25, -0.02, -1), (-k * 0.35, -0.95, 0))
     r.rot("head", (0, 0, 1), -14)
-    for s in "lr":
-        r.rot(f"eyelid_{s}", (1, 0, 0), 38)
-    r.rot("jaw", (1, 0, 0), 5)
+    x = (r.pos("eye_l") - r.pos("eye_r")).normalized()
+    up = (r.pos("head_end") - r.pos("head")).normalized()
+    for s in "lr":                                                # eyes shut, face slack
+        r.rot(f"eyelid_{s}", x, 50)
+        r.shift(f"mouth_{s}", up * -0.009)
+    r.rot("jaw", x, 6)
     root.rotation_mode = "QUATERNION"
     root.rotation_quaternion = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_quaternion()
     upd()

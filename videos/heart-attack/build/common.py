@@ -385,7 +385,7 @@ def person(name, frame=0, scale=0.01):
     return root, meshes, arm
 
 
-def skin_material(meshes, fade=None):
+def skin_material(meshes, fade=None, wet=0.0):
     """Give a scanned person softer skin and cloth. `fade` = (empty, ) object whose unit sphere opens the body."""
     for mat in {s.material for o in meshes for s in o.material_slots}:
         t = mat.node_tree
@@ -402,6 +402,9 @@ def skin_material(meshes, fade=None):
         h.bsdf(Roughness=h.n("ShaderNodeMapRange", {"Value": skin, "To Min": 0.85, "To Max": 0.47}).outputs[0],
                Subsurface_Weight=h.math("MULTIPLY", skin, 0.12), Subsurface_Radius=(0.9, 0.3, 0.16), Subsurface_Scale=0.8,
                Specular_IOR_Level=h.n("ShaderNodeMapRange", {"Value": skin, "To Min": 0.2, "To Max": 0.45}).outputs[0])
+        if wet:                                                   # a film of sweat in uneven patches
+            patch = h.ramp(h.noise(h.coords("UV", 1), 55, 6, 0.65), (0.38, 0.25), (0.62, 1.0))
+            h.bsdf(Coat_Weight=h.math("MULTIPLY", h.math("MULTIPLY", skin, patch), wet), Coat_Roughness=0.22, Coat_IOR=1.33)
         if not p.inputs["Normal"].links:
             v = h.coords("UV", 1)
             weave = h.noise(v, 900, 3)
@@ -626,36 +629,6 @@ def pin(o, r, bone="head"):
     upd()
     o.matrix_world = Matrix.Identity(4)
     upd()
-
-
-def sweat(r, meshes, count=170, seed=3):
-    """Small beads of sweat on the forehead, temples and cheeks."""
-    import numpy as np
-    P, N, C, eye, up, fwd, side, rng = head_points(r, meshes, 6000, seed)
-    q = P - eye
-    z, y = q @ up, q @ fwd
-    ok = (C.max(1) > 0.2) & (y > -0.05) & ((z > 0.022) | ((np.abs(q @ side) > 0.036) & (z > -0.05) & (z < -0.012)))
-    P, N = P[ok][:count], N[ok][:count]
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
-    ball = bpy.context.object
-    bv, bf = np.array([v.co[:] for v in ball.data.vertices]), np.array([p.vertices[:] for p in ball.data.polygons])
-    bpy.data.objects.remove(ball)
-    vs, fs = [], []
-    for p, n in zip(P, N):
-        size = 0.0005 + 0.0010 * rng.random() ** 2.5
-        R = np.array(V(n).to_track_quat("Z", "Y").to_matrix())
-        fs.append(bf + len(vs) * len(bv))
-        vs.append((bv * (size, size * rng.uniform(1, 1.35), size * 0.5)) @ R.T + p)
-    me = bpy.data.meshes.new("Sweat")
-    me.from_pydata(np.concatenate(vs).tolist(), [], np.concatenate(fs).tolist())
-    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-    m = M("Sweat")
-    m.bsdf(Base_Color=(1, 1, 1), Roughness=0.03, IOR=1.33, Transmission_Weight=1.0)
-    me.materials.append(m.m)
-    o = bpy.data.objects.new("Sweat", me)
-    bpy.context.scene.collection.objects.link(o)
-    pin(o, r)
-    return o
 
 
 def hair(r, meshes, count=26000, length=0.017, seed=1):
