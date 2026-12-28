@@ -9,6 +9,8 @@ fast-explainer style of channels such as Zack D. Films, with original scripts, c
 - The person has an old Mac without Blender and a paid Google Colab account. Final renders run in Colab through a
   notebook in `colab/` that they open and run. Test stills can be rendered here on the CPU.
 - Show them the script, then the key stills, and wait for a yes to each before a full render.
+- The first line of every script says plainly what the video will show ("This is what happens when..."). No teasing or
+  countdown openings.
 - Voice: their connected ElevenLabs account, never a copy of a real narrator's voice.
 
 ## How to work
