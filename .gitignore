@@ -1,24 +1,8 @@
-node_modules/
-public/v/
-src/videos.gen.ts
-videos/*/out/
-videos/*/cache/
-videos/*/cost.csv
-videos/*/audio/*.wav
-*.log
-videos/*/plates/
-.env*
-PLAN.md
-QUESTIONS.md
-research/
-videos/kettle/
-src/.gen/
-# test runs from the generality checks (2026-12-15): not shipped examples
-videos/balloon/
-videos/burj/
-videos/cat/
-videos/panda/
-videos/panda2/
-
 # downloaded models (tools/models.py): large, and not ours to republish
 library/
+# renders and working files
+renders/
+*.blend1
+__pycache__/
+*.log
+.env*

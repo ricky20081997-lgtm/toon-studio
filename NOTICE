@@ -1,24 +1,9 @@
-toon-studio
-Copyright (c) 2026 Arpit Yadav. Released under the MIT License (see LICENSE).
+Third-party skills in .claude/skills/, each under the MIT License (see the LICENSE file in its folder)
 
-This project uses or adapts the following third-party work.
+- zack-d-films: https://github.com/0xAkashic/zack-d-films-skill at 78d68a05a3159f4d1bbb8daeb3313c5a7e24d496
+- exploded-view-animation: https://github.com/cbevss/claude-exploded-view-animation at 8d9288bf9fa065caf72540734e8ba614dea820d2
+- blender-film, blender-car-film, blender-forest: https://github.com/mromidev/claude-blender-skills at 567116bf3514ce0e469c2cb5cb04fa974fca217a
+- all other blender-* folders: https://github.com/EL4CTEO/blender-skills at d26a1324ab74b5e1b952b1f7d5e776231d3aae8e
+  (its cartoon-rendering skill, blender-stylized-npr, is left out)
 
-Adapted code
-- src/kit/post/ink.ts and ink-shaders.ts: adapted from mromidev/claude-animated-shorts
-  (templates/bridge/ink.ts), MIT License, Copyright (c) 2026 Mr omi.
-
-Bundled files
-- public/fonts/nunito-*.woff: Nunito by Vernon Adams, Cyreal and Jacques Le Bailly. SIL Open Font License 1.1
-  (public/fonts/OFL-Nunito.txt).
-- public/fonts/baloo-2-*.woff: Baloo 2 by Ek Type. SIL Open Font License 1.1 (public/fonts/OFL-Baloo2.txt).
-
-Installed through npm (not bundled; each keeps its own licence)
-- Remotion (remotion, @remotion/*): Remotion License. Free for individuals, non-profits and companies with up
-  to 3 employees; others need a Company License. https://www.remotion.dev/license
-- three.js: MIT. @react-three/fiber, @react-three/postprocessing: MIT. postprocessing: Zlib.
-- React: MIT.
-- HeadTTS (@met4citizen/headtts): MIT. Uses the CMU Pronouncing Dictionary (BSD-style licence).
-- Transformers.js (@huggingface/transformers): Apache-2.0. ONNX Runtime: MIT.
-
-Downloaded on first use (not bundled)
-- Kokoro-82M (onnx-community/Kokoro-82M-v1.0-ONNX-timestamped) model and voices: Apache-2.0.
+This repository began as toon-studio, Copyright (c) 2026 Arpit Yadav, MIT License (see LICENSE).
