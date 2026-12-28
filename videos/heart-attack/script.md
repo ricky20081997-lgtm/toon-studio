@@ -1,6 +1,6 @@
 # What happens to your heart during a heart attack
 
-Status: draft, waiting for approval. 1080x1920, 30 fps, 171 words, about 61 seconds.
+Status: script and voice approved 2026-12-28. Key stills waiting for approval; no full render before that. 1080x1920, 30 fps, 171 words, about 61 seconds.
 
 | # | Voice | On screen |
 |---|---|---|
@@ -18,6 +18,25 @@ Status: draft, waiting for approval. 1080x1920, 30 fps, 171 words, about 61 seco
 | 12 | Doctors can reopen the artery, but they can't bring back dead muscle. | A stent expands, blood rushes through, one patch stays dark |
 | 13 | So the faster you call, the more of his heart you save. | The heart beats strongly, then back to the man walking, so it loops |
 
+## Voice
+`voice/narration.mp3`: ElevenLabs "Adam - Compelling", eleven_v4, take 1, 60.8 s (1,825 frames at 30 fps). Word times: `voice/words.json`.
+
+| Line | Start | End |
+|---|---|---|
+| 1 | 0.00 | 5.08 |
+| 2 | 5.52 | 10.00 |
+| 3 | 10.08 | 13.92 |
+| 4 | 14.00 | 21.12 |
+| 5 | 21.56 | 23.60 |
+| 6 | 23.72 | 28.80 |
+| 7 | 28.84 | 33.68 |
+| 8 | 33.76 | 36.88 |
+| 9 | 36.96 | 40.72 |
+| 10 | 40.80 | 45.92 |
+| 11 | 46.00 | 52.92 |
+| 12 | 52.96 | 57.40 |
+| 13 | 57.44 | 60.88 |
+
 ## Facts, checked 2026-12-28 from search results (the pages themselves could not be opened here)
 - 4 to 7, plaque builds over years, ruptures, a clot blocks the artery, the muscle it feeds begins to die for good:
   heart.org "Heart Attack Explained", MedlinePlus article 000195
@@ -33,4 +52,10 @@ Status: draft, waiting for approval. 1080x1920, 30 fps, 171 words, about 61 seco
 - Man who has the attack: "Nathan Animated 003" by Renderpeople, CC BY 4.0,
   https://sketchfab.com/models/143a2b1ea5eb4385ae90a73657aca3bc
 - Passer-by: "Eric Rigged 001" by Renderpeople, CC BY 4.0, https://sketchfab.com/models/a46bc9f67aaa415bb4f3241eef900e7f
+- Ribs and spine: skeleton in `library/skeleton` (see `python3 tools/models.py credits`)
+- Street backdrop "Urban Street 03" and paving, brick, asphalt and concrete textures: Poly Haven, CC0
 - Artery interior, blood cells, plaque, clot, balloon and stent: built in Blender
+
+## Build
+`build/stills.py <walk|grab|heart|artery|cpr> out.png` renders a key still; `heart --dead 1` shows the dying muscle.
+Backdrops and textures go in `library/polyhaven/hdri` and `library/polyhaven/tex`, from dl.polyhaven.org.
