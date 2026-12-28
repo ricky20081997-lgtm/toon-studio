@@ -1,32 +1,39 @@
 # What happens to your heart during a heart attack
 
-Status: draft, waiting for approval. 1080x1920, 30 fps, about 55 to 60 seconds.
+Status: draft, waiting for approval. 1080x1920, 30 fps, 170 words, about 63 seconds.
 
 | # | Voice | On screen |
 |---|---|---|
-| 1 | This is your heart, seconds before a heart attack. | Beating heart, slow push in |
-| 2 | It feeds itself through these thin arteries on its surface. | Glide along the coronary arteries |
-| 3 | For years, fatty plaque has been building up inside one, and you never felt it. | Dive into the artery: blood cells squeeze past yellow plaque |
-| 4 | Then the plaque tears open. | Extreme close-up, the surface splits |
-| 5 | Your body treats it like a cut and builds a clot to seal it. | Platelets and fibrin strands pile up |
-| 6 | But the artery is so narrow, the clot plugs it shut. | The clot fills the channel, cells jam behind it |
-| 7 | Everything past this point stops getting oxygen. | Back outside: the muscle below the block turns pale and dark |
-| 8 | Your chest feels crushed, and since your heart shares nerve pathways with your arm and jaw, the pain can spread there too. | Man grips his chest, then his arm |
-| 9 | In as little as twenty minutes, heart muscle starts dying. And that damage is permanent. | The dark patch spreads and stops squeezing |
-| 10 | So doctors push a tiny balloon into the artery, and leave a metal mesh to hold it open. | Balloon inflates, the stent expands |
-| 11 | Blood rushes back, but only the muscle still alive can be saved. | Colour returns around the edges, the centre stays dark |
-| 12 | So if this ever happens to you, don't wait. Call for help, because every minute costs you heart muscle. | Whole heart beating, one weak area |
+| 1 | This man feels completely fine. In ten seconds, he'll have a heart attack. | Man walking down a street toward us |
+| 2 | Suddenly, his chest feels crushed. | He stops and grips his chest |
+| 3 | The pain spreads into his arm and jaw, and he breaks into a cold sweat. | Close on his arm, then his neck and jaw |
+| 4 | Inside, part of his heart is running out of oxygen. | Camera pushes through his shirt, past the ribs, to the beating heart |
+| 5 | These thin arteries feed the heart muscle. | Glide along the coronary arteries |
+| 6 | For years, fatty plaque built up inside one of them. | Dive into the artery: blood cells squeeze past yellow plaque |
+| 7 | Today, it tore open. | Extreme close-up, the plaque splits |
+| 8 | His body treated it like a cut and built a blood clot, which plugged the artery shut. | The clot grows and fills the channel, cells jam behind it |
+| 9 | In as little as twenty minutes, the muscle past that clot starts to die, permanently. | Back outside: the muscle below the block darkens and stops squeezing |
+| 10 | So here's what to do. | Pull back out of his chest to the street |
+| 11 | First, call your emergency number right away. Don't drive yourself. | A passer-by calls for help |
+| 12 | Sit down, stay calm, and loosen tight clothing. | He is helped down to sit against a wall |
+| 13 | Only take aspirin if the operator tells you to. | Phone on speaker beside him, a tablet in a palm |
+| 14 | If he collapses and isn't breathing normally, push hard and fast on the center of his chest until help arrives. | The passer-by gives chest compressions |
+| 15 | Doctors can reopen the artery, but they can only save the muscle that's still alive. | A stent expands in the artery, blood rushes through |
+| 16 | So don't wait for it to pass. | The heart beating again, one dark patch left |
 
 ## Facts, checked 2026-12-28 from search results (the pages themselves could not be opened here)
-- 3 to 7, plaque builds over years, ruptures, a clot blocks the artery, the muscle it feeds begins to die:
+- 5 to 9, plaque builds over years, ruptures, a clot blocks the artery, the muscle it feeds begins to die for good:
   heart.org "Heart Attack Explained", MedlinePlus article 000195
-- 8, arm and jaw pain: CDC "About Heart Attack Symptoms". Shared nerve pathways: cardiology clinic pages only
-- 9, as little as 20 minutes: ESC/ACCF/AHA/WHF consensus document; StatPearls NBK537076 says more than 20 to 40.
-  Permanent damage: heart.org and MedlinePlus
-- 10, 11, balloon and stent quickly reopen the artery and reduce damage: Mayo Clinic "Coronary angioplasty and stents"
-- 12, get emergency help right away: heart.org, Mayo Clinic
+- 2 and 3, chest, arm and jaw pain, cold sweat: CDC "About Heart Attack Symptoms"
+- 9, as little as 20 minutes: ESC/ACCF/AHA/WHF consensus document; StatPearls NBK537076 says more than 20 to 40
+- 11 to 13, call first, do not drive yourself, sit, rest, loosen clothing, aspirin only if told: Mayo Clinic "Heart
+  attack: First aid", MedlinePlus article 000063
+- 14, hands-only CPR if unresponsive and not breathing normally: Mayo Clinic, heart.org
+- 15, a stent reopens the artery and reduces damage: Mayo Clinic "Coronary angioplasty and stents"
 
 ## Models
 - Heart: "Human Heart" by reynosa2000, CC BY 4.0, https://sketchfab.com/models/bdb9d77136b64612bacabae60a5ed9ce
-- Man: "Eric Rigged 001" by Renderpeople, CC BY 4.0, https://sketchfab.com/models/a46bc9f67aaa415bb4f3241eef900e7f
+- Man who has the attack: "Nathan Animated 003" by Renderpeople, CC BY 4.0,
+  https://sketchfab.com/models/143a2b1ea5eb4385ae90a73657aca3bc
+- Passer-by: "Eric Rigged 001" by Renderpeople, CC BY 4.0, https://sketchfab.com/models/a46bc9f67aaa415bb4f3241eef900e7f
 - Artery interior, blood cells, plaque, clot, balloon and stent: built in Blender
