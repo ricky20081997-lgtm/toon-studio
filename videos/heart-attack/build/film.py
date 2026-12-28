@@ -593,9 +593,9 @@ class Artery:
             o.location = self.seed_at.lerp(home, ss(clot, 0, 0.9)) + V((0, clear * 2.5, 0))
             o.scale = (max(k, 0.01) ** 0.8,) * 3
         self.fib.hide_render = clot < 0.12 or clear > 0.35
-        self.fib.data.bevel_factor_start = 0.5 - 0.5 * ss(clot, 0.1, 0.95)
-        self.fib.data.bevel_factor_end = 0.5 + 0.5 * ss(clot, 0.1, 0.95)
-        self.fib.location.y = clear * 3
+        k = 0.12 + 0.88 * ss(clot, 0.1, 0.95)                      # the web spreads out of the tear as whole threads
+        self.fib.scale = (k, k, k)
+        self.fib.location = self.seed_at * (1 - k) + V((0, clear * 3, 0))
         # cells
         y0, th, rho, size, back = self.c0.T
         y = -1.2 + (y0 + flow) % self.L
@@ -774,9 +774,9 @@ def call():
         e.rot("jaw", x, talk)
         on_phone(e, "l", ph)
         sh = r.pos("upperarm_l")
-        e.limb("upperarm_r", "lowerarm_r", "hand_r", sh + V((0.075, 0.070, 0.070)), e.pos("upperarm_r") + V((-0.2, 0.1, -0.8)))
-        e.hand("r", (-0.75, -0.5, -0.22), (-0.1, -0.1, -1))
-        e.curl("r", (18, 24, 16))
+        e.limb("upperarm_r", "lowerarm_r", "hand_r", sh + V((0.085, 0.075, -0.115)), e.pos("upperarm_r") + V((-0.2, 0.1, -0.8)))
+        e.hand("r", (-0.30, -0.93, -0.05), (-0.95, 0.28, -0.1))      # steadying his upper arm
+        e.curl("r", (30, 34, 20))
         f = e.pos("head")
         light(f, (-0.7, -1.4, 0.5))
         k = ss(t, 36.9, 40.8)
