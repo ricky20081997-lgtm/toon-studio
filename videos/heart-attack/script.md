@@ -1,6 +1,6 @@
 # What happens to your heart during a heart attack
 
-Status: script, voice, key stills and motion approved 2026-12-28 (final render asked for). Captions, sound effects and music still to add; they go on after the render. 1080x1920, 30 fps, 171 words, about 61 seconds.
+Status: script, voice, key stills and motion approved 2026-12-28. The person chose to finish from the preview render instead of a full render: captions, music and sound effects are added by `build/finish.py`. 171 words, about 61 seconds.
 
 | # | Voice | On screen |
 |---|---|---|
@@ -68,3 +68,10 @@ resumes after an interruption and adds the voice. `colab/heart_attack.ipynb` run
 - Heart: 75 beats a minute while he walks, 108 during the attack. From 29 s each squeeze shrinks to 45% as the muscle
   dies. After the stent it is back at 75 and regains strength, but the scar stays.
 - CPR: 110 pushes a minute, 5 cm deep.
+
+## Sound and finishing
+- `build/sound.py` mixes voice, music and effects into `sound/mix.m4a` at -14 LUFS. Footsteps, heartbeats and CPR pushes
+  are placed from the same timings as the animation. Everything in `sound/` was generated with the person's ElevenLabs account.
+- `build/overlay.py` draws the captions (split by hand in `CAPTIONS`), labels and watermark.
+- `build/finish.py FRAMES_DIR OUT.mp4` makes 1080x1920 at 30 frames a second from any rendered frames, filling in every
+  other frame if only half were rendered. The FINISH cell in the Colab notebook runs it, with no GPU.

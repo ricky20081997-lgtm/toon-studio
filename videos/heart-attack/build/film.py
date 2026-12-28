@@ -990,8 +990,8 @@ TISSUE = (4, 5, 6, 7, 8, 14, 15)
 
 
 # What each label says, what it points at, when it shows, and where the text sits (share of width and height).
-LABELS = [("Coronary artery", "artery", 15.75, 17.45, (0.29, 0.30)), ("Fatty plaque", "fat", 18.6, 21.35, (0.30, 0.79)), ("Blood clot", "clot", 26.3, 28.7, (0.70, 0.22)),
-          ("Dying muscle", "muscle", 30.8, 33.6, (0.28, 0.79)), ("Stent", "stent", 53.95, 55.0, (0.74, 0.20))]
+LABELS = [("Coronary artery", "artery", 15.75, 17.45, (0.29, 0.30)), ("Fatty plaque", "fat", 18.6, 21.35, (0.30, 0.47)), ("Blood clot", "clot", 26.3, 28.7, (0.70, 0.22)),
+          ("Dying muscle", "muscle", 30.8, 33.6, (0.28, 0.40)), ("Stent", "stent", 53.95, 55.0, (0.74, 0.20))]
 
 
 def label_track(out):

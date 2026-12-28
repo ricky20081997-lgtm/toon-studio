@@ -1,4 +1,4 @@
-"""Draw the labels and the watermark on finished frames.
+"""Draw the labels, the captions and the watermark on finished frames.
 
   python3 overlay.py FRAMES_DIR OUT_DIR
 
@@ -29,7 +29,32 @@ def cat(d, x, y, s, fill):
     d.polygon([(x - .06 * s, y + .17 * s), (x + .06 * s, y + .17 * s), (x, y + .24 * s)], fill=0)
 
 
-def draw(im, frame, labels):
+CAPTIONS = """This is what happens | when someone has | a heart attack, | and what you can do | to save them. |
+This man is | walking home | when his chest | suddenly feels | crushed. | The pain crawls | down his arm | and up into | his jaw. |
+Inside his chest, | this artery | feeds his heart, | but for years, | fat has been | building up | in its wall. | Today, | it ripped open. |
+His blood clotted | to seal the tear, | but the clot | blocked the | whole artery. | In as little as | twenty minutes, | the muscle below it |
+starts to die | for good. | That's why | waiting for the | pain to pass | can kill. | So call an | ambulance | immediately, | and don't | let him drive. |
+Sit him down, | keep him calm, | and only give | aspirin if | the operator | says so. | If he collapses | and isn't | breathing normally, |
+push hard | and fast | on the center | of his chest | until help arrives. | Doctors can | reopen the artery, | but they can't | bring back |
+dead muscle. | So the faster | you call, | the more of | his heart | you save."""
+
+
+def captions():
+    """The spoken words in short groups: (start, end, [(word, start)])."""
+    words = [w for w in json.loads((HERE.parent / "voice/words.json").read_text())["words"] if w["type"] == "word"]
+    groups, i = [], 0
+    for text in CAPTIONS.split("|"):
+        n = len(text.split())
+        mine = words[i:i + n]
+        assert [w["text"] for w in mine] == text.split(), f"caption does not match the voice: {text}"
+        i += n
+        after = words[i]["start"] if i < len(words) else 99
+        groups.append((mine[0]["start"], min(after, mine[-1]["end"] + 0.35), [(w["text"], w["start"]) for w in mine]))
+    assert i == len(words)
+    return groups
+
+
+def draw(im, frame, labels, spoken=()):
     w, h = im.size
     u = w * SS / 1080
     ink, shade = Image.new("L", (w * SS, h * SS)), Image.new("L", (w * SS, h * SS))
@@ -60,8 +85,23 @@ def draw(im, frame, labels):
             d.ellipse((px + o - 11 * u, py + o - 11 * u, px + o + 11 * u, py + o + 11 * u), fill=c)
         ds.text((cx + 3 * u, cy + 3 * u), l["text"], font=f, fill=round(170 * go), anchor="mm", stroke_width=round(4 * u))
         di.text((cx, cy), l["text"], font=f, fill=v, anchor="mm")
+    lit, t = None, frame / FPS + 1e-3
+    for a, b, words in spoken:
+        if a <= t < b:
+            f = ImageFont.truetype(FONT, round(86 * u))
+            text = [x.strip(".,") for x, _ in words]
+            pop = 1 - 0.10 * (1 - ease((t - a) / 0.10))
+            f = ImageFont.truetype(FONT, round(86 * u * pop))
+            x, y, gap = w * SS / 2 - f.getlength(" ".join(text)) / 2, 0.735 * h * SS, f.getlength(" ")
+            lit = Image.new("L", (w * SS, h * SS))
+            now = max(i for i, (_, s) in enumerate(words) if s <= t)
+            for i, word in enumerate(text):
+                ds.text((x, y + 4 * u), word, font=f, fill=215, anchor="lm", stroke_width=round(9 * u))
+                (ImageDraw.Draw(lit) if i == now else di).text((x, y), word, font=f, fill=255, anchor="lm")
+                x += f.getlength(word) + gap
     im = Image.composite(Image.new("RGB", (w, h)), im, shade.resize((w, h), Image.LANCZOS))
-    return Image.composite(Image.new("RGB", (w, h), (255, 255, 255)), im, ink.resize((w, h), Image.LANCZOS))
+    im = Image.composite(Image.new("RGB", (w, h), (255, 255, 255)), im, ink.resize((w, h), Image.LANCZOS))
+    return Image.composite(Image.new("RGB", (w, h), (255, 214, 40)), im, lit.resize((w, h), Image.LANCZOS)) if lit else im
 
 
 def one(job):
