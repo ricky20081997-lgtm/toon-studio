@@ -27,7 +27,7 @@ def s1_walk(a):
     piv.location = (c.x + 0.012, c.y - 0.05, 1.30)
     lung = flesh("Lung", (0.42, 0.16, 0.15), (0.66, 0.34, 0.31), 0.45, 1, 0.5)
     for s in (-1, 1):
-        blob("Lung", (c.x + s * 0.098, c.y - 0.01, 1.325), (0.045, 0.07, 0.125), lung, s, 0.008)
+        blob("Lung", (c.x + s * 0.094, c.y + 0.012, 1.325), (0.042, 0.058, 0.125), lung, s, 0.004)
     dark = flesh("Dark", (0.05, 0.008, 0.007), (0.13, 0.02, 0.016), 0.5, 1, 0.5, 0.2, 0)
     blob("Back", (c.x, c.y + 0.045, 1.31), (0.135, 0.04, 0.19), dark, 4, 0.004)
     area((c.x - 0.5, c.y - 1.2, 1.7), mid, 0.4, 22, (1, 0.93, 0.86))
@@ -40,7 +40,7 @@ def s3_heart(a):
     piv, hm = heart(1.0, dead=a.dead)
     lung = flesh("Lung", (0.33, 0.10, 0.09), (0.56, 0.24, 0.21), 0.4, 0.22, 0.22)
     blob("LungR", (-0.262, 0.05, 0.05), (0.13, 0.17, 0.36), lung, 1, 0.012, 7)
-    blob("LungL", (0.285, 0.07, 0.06), (0.13, 0.17, 0.35), lung, 2, 0.012, 7)
+    blob("LungL", (0.222, 0.075, 0.10), (0.13, 0.17, 0.35), lung, 2, 0.012, 7)
     dia = flesh("Diaphragm", (0.20, 0.03, 0.025), (0.42, 0.09, 0.07), 0.4, 0.5, 0.6)
     blob("Diaphragm", (0, 0.05, -0.36), (0.42, 0.34, 0.20), dia, 3, 0.03, 7)
     shell = flesh("Shell", (0.06, 0.008, 0.007), (0.13, 0.018, 0.015), 0.62, 0.3, 0.35, 0.05, 0)
@@ -48,7 +48,7 @@ def s3_heart(a):
     area((-0.45, -0.8, 0.65), (0, 0, 0), 0.35, 22, (1, 0.9, 0.82))
     area((0.65, -0.25, 0.25), (0.05, 0, -0.02), 0.2, 9, (1, 0.62, 0.5))
     area((0.0, -0.75, -0.5), (0, 0, -0.05), 0.4, 3.5, (0.75, 0.85, 1))
-    camera((0.10, -0.98, 0.10), (0.012, 0, 0.045), 60, 5.6, focus=(0.03, -0.09, 0))
+    camera((0.13, -0.98, 0.06), (0.012, 0, -0.018), 82, 5.6, focus=(0.03, -0.09, 0))
 
 
 def s2_grab(a):
@@ -67,9 +67,9 @@ def s2_grab(a):
     at = lambda x, y, z: c + lean @ V((x, y, z))
     r.rot("shoulder_r", (0, 1, 0), 6)
     r.rot("shoulder_l", (0, 1, 0), -6)
-    print("R", r.limb("upperarm_r", "lowerarm_r", "hand_r", at(-0.055, -0.150, -0.10), at(-0.42, -0.10, -0.60)))
-    r.hand("r", lean @ V((0.93, -0.02, 0.36)), lean @ V((0.12, 1, 0.05)))
-    r.curl("r", (22, 38, 30))
+    print("R", r.limb("upperarm_r", "lowerarm_r", "hand_r", at(-0.035, -0.150, -0.015), at(-0.45, -0.10, -0.50)))
+    r.hand("r", lean @ V((0.95, -0.02, 0.22)), lean @ V((0.12, 1, 0.05)))
+    r.curl("r", (34, 58, 42))
     print("L", r.limb("upperarm_l", "lowerarm_l", "hand_l", at(0.30, -0.13, -0.37), at(0.6, 0.35, -0.3)))
     r.hand("l", (-0.15, -0.5, -0.85), (-0.95, 0.1, 0.1))
     r.curl("l", (55, 65, 45))
@@ -260,7 +260,7 @@ def s6_cpr(a):
         r.hand(s, (k * 0.25, -0.02, -1), (-k * 0.35, -0.95, 0))
     r.rot("head", (0, 0, 1), -14)
     for s in "lr":
-        r.rot(f"eyelid_{s}", (1, 0, 0), 24)
+        r.rot(f"eyelid_{s}", (1, 0, 0), 30)
     r.rot("jaw", (1, 0, 0), 5)
     root.rotation_mode = "QUATERNION"
     root.rotation_quaternion = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_quaternion()
@@ -272,8 +272,8 @@ def s6_cpr(a):
     upd()
     ch = r.pos("spine_03")
     # Pushed-in chest under the hands.
-    P = [p for p in points(vm) if abs(p.x - ch.x - 0.02) < 0.05 and abs(p.y - ch.y) < 0.04]
-    chest = V((ch.x + 0.02, ch.y, max(p.z for p in P)))
+    P = [p for p in points(vm) if abs(p.x - ch.x - 0.085) < 0.05 and abs(p.y - ch.y) < 0.04]
+    chest = V((ch.x + 0.085, ch.y, max(p.z for p in P)))
     print("CHEST", chest)
 
     r2, em, ea = person("man-eric")
@@ -293,6 +293,9 @@ def s6_cpr(a):
         e.aim(f"lowerleg_{s}", f"foot_{s}", n + V((-k * 0.05, 1, -0.02)))
         f = e.pos(f"foot_{s}")
         e.aim(f"foot_{s}", f"ball_{s}", f + V((0, 0.8, -0.6)))
+    for s, k in (("l", 1), ("r", -1)):               # a serious face, not the scan's half smile
+        e.shift(f"mouth_{s}", (-k * 0.004, 0, -0.009))
+        e.shift(f"eyebrow_{s}", (-k * 0.004, 0, -0.005))
     sh = (e.pos("upperarm_l") + e.pos("upperarm_r")) / 2
     kn = min(e.pos("lowerleg_l").z, e.pos("lowerleg_r").z)
     r2.location += V((chest.x - sh.x, chest.y + 0.05 - sh.y, 0.065 - kn))
@@ -323,4 +326,7 @@ if __name__ == "__main__":
     a = p.parse_args()
     reset(a.w, a.w * 16 // 9, a.samples, a.threads)
     SHOTS[a.shot](a)
+    if a.shot in ("artery", "heart"):       # tissue scenes: deep bounces cost hours and change little
+        c = bpy.context.scene.cycles
+        c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.adaptive_threshold = 5, 3, 3, 0.04
     render(a.out)

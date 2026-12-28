@@ -314,6 +314,22 @@ class Rig:
 def person(name, frame=0, scale=0.01):
     root, meshes, arm = load(name)
     root.scale = (scale,) * 3
+    for o in meshes:                                # rounder limbs, and no saw-tooth shadow edges
+        import bmesh
+        b = bmesh.new()                             # join the scan's seams, or smoothing opens cracks
+        b.from_mesh(o.data)
+        n = len(b.verts)
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=max(o.dimensions) / max(o.matrix_world.to_scale()) * 1e-5)
+        print("SEAMS", n, "->", len(b.verts), "open edges", sum(e.is_boundary for e in b.edges))
+        for f in b.faces:
+            f.smooth = True
+        b.to_mesh(o.data)
+        b.free()
+        if "custom_normal" in o.data.attributes:
+            o.data.attributes.remove(o.data.attributes["custom_normal"])
+        d = o.modifiers.new("Smooth", "SUBSURF")
+        d.levels = d.render_levels = 1
+        o.shadow_terminator_geometry_offset, o.shadow_terminator_normal_offset = 0.15, 0.01
     bpy.context.scene.frame_set(frame)
     upd()
     return root, meshes, arm
