@@ -539,6 +539,9 @@ class Coronaries:
             if parent[y] < 0 and nb[x] < nb[y]:
                 parent[y] = x
                 kids[x].append(y)
+        self.mid = np.array([parent[x] >= 0 and len(kids[x]) == 1 for x in range(N)])
+        self.par = np.maximum(parent, 0)
+        self.kid = np.array([z[0] if z else 0 for z in kids])
         C, R = self.centres(k)
         self.R = np.minimum(R, 0.006)
         below = np.ones(N)
@@ -562,8 +565,8 @@ class Coronaries:
         self.s0, self.len = rng.random(count) * ln[self.which], ln[self.which]
         self.off = rng.normal(size=(count, 3))
         self.off /= np.linalg.norm(self.off, axis=1)[:, None]
-        self.off *= rng.random(count)[:, None] ** 0.5 * 0.5
-        self.pace = 1.15 - 0.6 * np.linalg.norm(self.off, axis=1)  # faster in the middle
+        self.off *= rng.random(count)[:, None] ** 0.5 * 0.34
+        self.pace = 1.15 - 0.9 * np.linalg.norm(self.off, axis=1)  # faster in the middle
         cm = M("StreamCell")
         cm.bsdf(Base_Color=(0.50, 0.012, 0.010), Roughness=0.3, Coat_Weight=0.4, Coat_Roughness=0.15, Emission_Color=(0.7, 0.02, 0.015, 1), Emission_Strength=0.25)
         # All cells are one mesh, moved together each frame. A light shape: each is only a few pixels wide.
@@ -600,6 +603,8 @@ class Coronaries:
         np = self.np
         co = self.read()
         C, _ = self.centres(self.weld(co))
+        for _ in range(3):                                         # even out ring-to-ring jitter
+            C = np.where(self.mid[:, None], 0.5 * C + 0.25 * (C[self.par] + C[self.kid]), C)
         self.C = C
         far, end = np.full(len(self.s0), float(moved)), self.len - 1.001
         if block is not None:
@@ -610,7 +615,7 @@ class Coronaries:
         a = np.array([self.path[w][j] for w, j in zip(self.which, i)])
         b = np.array([self.path[w][j + 1] for w, j in zip(self.which, i)])
         rad = self.R[a] * (1 - f[:, 0]) + self.R[b] * f[:, 0]
-        size = np.minimum(rad * 1.25, 0.0025) * np.clip(np.minimum(s, self.len - 1 - s) / 2, 0.01, 1)
+        size = np.minimum(rad * 1.12, 0.0023) * np.clip(np.minimum(s, self.len - 1 - s) / 2, 0.01, 1)
         P = C[a] * (1 - f) + C[b] * f + self.off * rad[:, None]
         u, v = (self.ang + self.rate * t * 2).T
         z = np.stack([np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v)], 1)
