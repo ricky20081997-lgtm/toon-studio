@@ -29,7 +29,7 @@ def captions():
     # a lone short word joins the group before it, when that stays short
     merged = []
     for c in out:
-        if merged and len(c) == 1 and len(merged[-1]) <= 3 and merged[-1][-1][0].strip("”")[-1] not in ".!:" and c[0][1] - merged[-1][-1][2] < .4: merged[-1] += c
+        if merged and len(c) == 1 and len(merged[-1]) <= 4 and merged[-1][-1][0].strip("”")[-1] not in ".!:" and c[0][1] - merged[-1][-1][2] < .4: merged[-1] += c
         else: merged.append(c)
     return merged
 
@@ -101,7 +101,7 @@ def join():
     open(G + "/list.txt", "w").write("".join(f"file '{n:02d}.mp4'\n" for n in range(len(SHOTS))))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", G + "/list.txt", "-i", "/home/user/vs/out/female-full.wav", "-i", V + "/out/sfx.wav", "-i", V + "/out/music.wav", "-filter_complex",
         f"[1:a]aresample=48000,apad=whole_dur={END},loudnorm=I=-16:TP=-2:LRA=11,aresample=48000,asplit=2[v][k];[2:a]volume=.4[s];[3:a]highpass=f=90,volume=.2[m];[m][k]sidechaincompress=threshold=.03:ratio=5:attack=20:release=400[d];[v][s][d]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]",
-        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", str(END), "-movflags", "+faststart", V + "/out/wrong-lunch.mp4"], check=True)
+        "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-t", str(END), "-movflags", "+faststart", V + "/out/wrong-lunch.mp4"], check=True)
 
 
 join() if sys.argv[1] == "join" else shot(int(sys.argv[2]))
