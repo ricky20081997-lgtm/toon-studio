@@ -9,6 +9,7 @@ SHOTS = {
     "05-hide": f"{LEAD} crouches behind the copy machine, peeks out, her wide eyes dart from side to side, she leans forward a little. Slow push in.",
     "06-sam": f"{SAM} stands at the open fridge holding a paper bag, glances nervously around, then lowers his eyes to the bag. Slow push in.",
     "07-cut": f"Hands of {SAM} carefully wrap half of a sandwich in white paper, folding the paper over gently. Static camera.",
+    "07-cutb": f"Hands of {SAM} carefully wrap half of a sandwich in white paper, folding the paper over gently. Static camera.",
     "08-phone": f"{SAM} speaks softly into his phone, a tender smile grows, his eyes are damp, he nods gently and blinks. Very slow push in.",
     "09-worry": f"{SAM} looks down at the small wrapped sandwich, breathes out slowly, swallows, eyes tired and sad. Very slow push in.",
     "10-yell": f"{LEAD} bursts into the break room and shouts in panic, one arm stretched out, hair bouncing. Quick handheld camera.",
