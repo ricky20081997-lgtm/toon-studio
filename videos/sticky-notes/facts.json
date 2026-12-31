@@ -1,0 +1,46 @@
+{
+  "claims": [
+    {
+      "id": "c1",
+      "text": "2 May 2015 post on r/legaladvice about sticky notes found around the poster's home from 15 April; the notes were by his pen on his paper",
+      "source": "https://www.iflscience.com/a-redditor-began-finding-strange-notes-they-turned-out-to-be-from-themself-58641",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    },
+    {
+      "id": "c2",
+      "text": "One note was a reminder to save his documents; one said the landlord was not letting the writer talk to him",
+      "source": "https://www.ladbible.com/news/health/reddit-post-it-note-stalker-carbon-monoxide-poisoning-720720-20240619",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    },
+    {
+      "id": "c3",
+      "text": "He suspected his landlord and asked about legal options; a commenter suggested carbon monoxide; a detector then pointed to it, and he had written the notes himself and forgotten",
+      "source": "https://www.distractify.com/p/post-it-notes-carbon-monoxide-poisoning",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    },
+    {
+      "id": "c4",
+      "text": "The comment may have saved his life (the article's judgement)",
+      "source": "https://www.iflscience.com/a-redditor-began-finding-strange-notes-they-turned-out-to-be-from-themself-58641",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    },
+    {
+      "id": "c5",
+      "text": "Carbon monoxide cannot be seen or smelled; confusion is a common symptom; use a detector near every sleeping area",
+      "source": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    },
+    {
+      "id": "c6",
+      "text": "It can impair memory",
+      "source": "https://www.cdc.gov/carbon-monoxide/hcp/clinical-guidance",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    },
+    {
+      "id": "c7",
+      "text": "Red blood cells bind it instead of oxygen, starving the brain; if a detector sounds, leave at once and call 911",
+      "source": "https://doh.sd.gov/diseases/carbon-monoxide-poisoning/",
+      "checked": "2026-12-31 (search summaries; the original thread was not opened)"
+    }
+  ]
+}
