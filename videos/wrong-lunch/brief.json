@@ -1,0 +1,23 @@
+{
+  "ask": "make a video of a story from reddit; it does not have to be true",
+  "subject": "The wrong lunch, an original made-up story in the style of a Reddit post",
+  "hero": "a brown paper lunch bag in an office fridge",
+  "how": "a lunch thief turns out to be hungry, not mean; the trap becomes a second lunch, and years later the kindness comes back",
+  "reveals": [
+    "the thief is the quiet new guy",
+    "half the sandwich is for his mom",
+    "six years later the note says: my turn"
+  ],
+  "set": "custom: an office break room",
+  "characters": [
+    "the narrator, an office worker",
+    "Sam, the new guy, an adult"
+  ],
+  "length": "55 to 70 seconds",
+  "angles": [
+    "dad's voicemail",
+    "the wrong lunch",
+    "the upstairs neighbor"
+  ],
+  "notes": "Fiction: never present it as a real post. The user prefers PBR textures (physicallybased.info values)."
+}
