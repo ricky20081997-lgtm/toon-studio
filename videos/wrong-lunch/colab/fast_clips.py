@@ -52,13 +52,14 @@ class Studio:
         mean, std = self.stats(); return ((z - mean) / std).cpu()
 
     @torch.no_grad()
-    def move(self, first, text, frames, seed):
+    def move(self, first, text, frames, seed, tick=lambda i, sec: None):
         """The picture stays as frame one; the model invents the frames after it."""
         g = torch.Generator("cpu").manual_seed(seed); t = (frames - 1) // 4 + 1; _, c, _, h, w = first.shape
         noise = lambda: torch.randn(1, c, t, h, w, generator=g).to(self.dev)
         first = first.to(self.dev); text = text.to(self.dev, self.dtype); m = self.model(); x = noise()
         per = (h // 2) * (w // 2)
         for i, s in enumerate(STEPS):
+            t1 = time.time()
             x[:, :, :1] = first
             ts = torch.full((1, t * per), float(s), device=self.dev); ts[:, :per] = 0
             v = m(hidden_states=x.to(self.dtype), timestep=ts, encoder_hidden_states=text, return_dict=False)[0].float()
@@ -66,6 +67,7 @@ class Studio:
             if not torch.isfinite(clean).all(): raise RuntimeError("bad numbers from the motion model")
             nxt = STEPS[i + 1] / 1000 if i + 1 < len(STEPS) else 0
             x = (1 - nxt) * clean + nxt * noise() if nxt else clean
+            tick(i, time.time() - t1)
         x[:, :, :1] = first; return x.cpu()
 
     @torch.no_grad()
@@ -80,38 +82,46 @@ class Studio:
         shutil.copy(tmp, out)
 
 
-def serve(folder, wait_min=90, work="/content/work", **kw):
+def serve(folder, work="/content/work", **kw):
+    """Makes every clip that is not there yet, then stops. Progress lines start with @@ and are read by runner.py."""
     log = os.path.join(folder, "log.txt"); t0 = time.time()
     def say(*a):
         s = f"[{(time.time() - t0) / 60:5.1f} min] " + " ".join(map(str, a)); print(s, flush=True)
         with open(log, "a") as f: f.write(s + "\n")
-    os.makedirs(os.path.join(folder, "clips"), exist_ok=True)
+    clips = os.path.join(folder, "clips"); os.makedirs(clips, exist_ok=True); os.makedirs(work, exist_ok=True)
     say(f"=== started {time.strftime('%Y-%m-%d %H:%M')} UTC on {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu'}")
-    st = Studio(say=say, **kw); tries = {}; last = time.time(); told = False
-    path = lambda j: os.path.join(folder, "clips", j["name"] + ".mp4")
-    opened = set(); os.makedirs(work, exist_ok=True)
-    while time.time() - last < wait_min * 60:
-        for p in sorted(glob.glob(os.path.join(folder, "pack_*.zip"))):
-            if p in opened: continue
-            try:
-                with zipfile.ZipFile(p) as z: z.extractall(work)
-                opened.add(p); say("opened", os.path.basename(p))
-            except (zipfile.BadZipFile, OSError): pass  # still arriving
-        todo = [j for f in sorted(glob.glob(os.path.join(work, "work_*.json"))) for j in json.load(open(f))
-                if not os.path.exists(path(j)) and tries.get(j["name"], 0) < 2]
-        if not todo:
-            if not told: say("ALL CLIPS DONE SO FAR. Go to Claude and type: clips ready   (you can keep this page open for more)"); told = True
-            time.sleep(15); continue
-        told = False; j = todo[0]; tries[j["name"]] = tries.get(j["name"], 0) + 1
+    for p in sorted(glob.glob(os.path.join(folder, "pack_*.zip"))):
+        with zipfile.ZipFile(p) as z: z.extractall(work)
+    jobs = [j for f in sorted(glob.glob(os.path.join(work, "work_*.json"))) for j in json.load(open(f))]
+    path = lambda j: os.path.join(clips, j["name"] + ".mp4")
+    left = [j for j in jobs if not os.path.exists(path(j))]; total = len(jobs); tries = {}
+    say(f"{len(left)} clip(s) to make, {total - len(left)} already done")
+    # Guesses for a free T4 until the first clip has been measured, in seconds.
+    need = {"look": 5.0, "step": 35.0, "save": 60.0}; known = set()
+    def learn(k, sec): need[k] = sec if k not in known else 0.5 * (need[k] + sec); known.add(k)
+    def progress(what, after=0.0, extra=0.0):
+        """after: seconds of this clip still to go."""
+        per = need["look"] + len(STEPS) * need["step"] + need["save"]
+        print("@@" + json.dumps(dict(done=total - len(left), total=total, what=what, measured="save" in known,
+              seconds=round(extra + after + per * max(0, len(left) - (1 if after else 0))))), flush=True)
+    if left:
+        progress("Getting the motion model ready (first time takes a few minutes)", extra=300)
+        st = Studio(say=say, **kw); st.vae(); st.model(); say("model ready")
+    while left:
+        j = left[0]; n = j["name"]; tries[n] = tries.get(n, 0) + 1; label = f"Clip {total - len(left) + 1} of {total}: {n}"
         try:
-            say(f"{j['name']}: starting ({len(todo)} left)")
-            z = st.look(os.path.join(work, "pictures", j["image"]), j["width"], j["height"])
-            text = torch.load(os.path.join(work, "text", j["name"] + ".pt"), weights_only=True)
+            t = time.time(); progress(label, need["look"] + len(STEPS) * need["step"] + need["save"])
+            z = st.look(os.path.join(work, "pictures", j["image"]), j["width"], j["height"]); learn("look", time.time() - t)
+            text = torch.load(os.path.join(work, "text", n + ".pt"), weights_only=True)
             text = F.pad(text, (0, 0, 0, 512 - text.shape[1]))  # saved without its empty end
-            z = st.move(z, text, j["frames"], j["seed"]); free(); say(f"{j['name']}: moving, now saving")
-            st.save(z, path(j)); say(f"{j['name']}: SAVED")
+            def tick(i, sec): learn("step", sec); progress(label, (len(STEPS) - i - 1) * need["step"] + need["save"])
+            z = st.move(z, text, j["frames"], j["seed"], tick); free()
+            t = time.time(); st.save(z, path(j)); learn("save", time.time() - t); left.pop(0); say(f"saved {n}")
         except Exception:
-            err = traceback.format_exc(); say(f"PROBLEM with {j['name']}:\n" + err); time.sleep(5)
+            err = traceback.format_exc(); say(f"PROBLEM with {n}:\n" + err)
             if "picture decoder" in err: st.v = None; st.vdtype = torch.float32
-        free(); last = time.time()
-    say("Finished: nothing new to do. You can close this page.")
+            left.pop(0)
+            if tries[n] < 2: left.append(j)  # once more at the end
+        free()
+    made = sum(os.path.exists(path(j)) for j in jobs)
+    say(f"FINISHED: {made} of {total} clips are ready"); progress("Finished"); return made == total
